@@ -1,6 +1,4 @@
-import playerImage from '../artwork/player.png';
-import playerImageLeft from '../artwork/playerLeft.png';
-import playerImageRight from '../artwork/playerRight.png';
+import { images } from '../lib/assets';
 import type { IGame, IPlayer } from '../types';
 import { PlayerProjectile } from './projectile';
 import { PlayerExplosion, Shoot } from './sfx';
@@ -30,10 +28,7 @@ export class Player implements IPlayer {
     this.y = game.height - 100;
     this.speedX = 0;
     this.maxSpeed = 0.5;
-    this.playerImages = [new Image(), new Image(), new Image()];
-    this.playerImages[0].src = playerImageLeft;
-    this.playerImages[1].src = playerImage;
-    this.playerImages[2].src = playerImageRight;
+    this.playerImages = [images.playerLeft, images.player, images.playerRight];
     this.imageToDraw = this.playerImages[1];
     this.projectiles = [];
     this.shootTimer = 0;

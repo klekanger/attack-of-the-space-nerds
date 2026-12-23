@@ -108,13 +108,15 @@ export type IParticle = {
   radius: number;
   speed: number;
   direction: number;
+  velocityX: number;
+  velocityY: number;
   markedForDeletion: boolean;
   color: string;
   colorPalette: Array<{ r: number; g: number; b: number }>;
   currentAlpha: number;
 
-  update(): void;
-  updateParticleModel(particle: IParticle): IParticle;
+  update(delta: number): void;
+  calculateVelocity(): { x: number; y: number };
   colorVariation(
     color: { r: number; g: number; b: number },
     variation: number
@@ -179,6 +181,9 @@ export type IGame = {
   createParticles(particleCount: number, enemyToBlowUp: IEnemy | IPlayer): void;
   detectCollision(rect1: IPlayer | IProjectile, rect2: IEnemy): boolean;
   initGame(fullReset: boolean): void;
+  updateTimers(delta: number): void;
+  setTimedGameMode(mode: GameMode, duration: number, nextMode: GameMode): void;
+  respawnPlayer(): void;
   explodeAllEnemies(): void;
   explodePlayer(): void;
   levelTransition(delta: number): void;
@@ -208,6 +213,7 @@ export type IEnemy = {
   direction?: number;
 
   update(delta: number): void;
+  move(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
   playHitSound(): void;
   playExplosionSound(): void;

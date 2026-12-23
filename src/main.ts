@@ -4,8 +4,12 @@ import { Game } from './classes/game';
 import { introScreenHtml } from './html/intro';
 import { preIntroScreenHtml } from './html/pre-intro';
 import { FA_AUDIO_OFF, FA_AUDIO_ON } from './html/speaker-symbols';
+import { loadImages } from './lib/assets';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
+
+// Longest time (in milliseconds) the game moves forward in one frame
+const MAX_DELTA = 50;
 
 window.addEventListener('load', function () {
   // Set up main game canvas
@@ -73,16 +77,18 @@ window.addEventListener('load', function () {
     });
   });
 
-  let previousTimeStamp = 0;
-  let delta = 0;
+  let previousTimeStamp: number | undefined;
 
   // *******************
   // Game animation loop
   // *******************
   function gameLoop(timestamp: number) {
-    delta = timestamp - previousTimeStamp;
+    const elapsed = timestamp - (previousTimeStamp ?? timestamp);
     previousTimeStamp = timestamp;
-    game.fps = Math.round(1000 / delta);
+    game.fps = elapsed > 0 ? Math.round(1000 / elapsed) : 0;
+
+    // Cap delta, so that nothing jumps across the screen after a long frame (for example when returning from another tab)
+    const delta = Math.min(elapsed, MAX_DELTA);
 
     const gameMode = game.gameMode;
 
@@ -112,9 +118,12 @@ window.addEventListener('load', function () {
       }
     }
 
-    if (gameMode === 'DIETRANSITION' || gameMode === 'GAMEOVER') {
-      // Clears all enemies and particles
-      if (game.enemyWave.length > 0) game.explodeAllEnemies();
+    // Clears all enemies and particles
+    if (
+      (gameMode === 'DIETRANSITION' || gameMode === 'GAMEOVER') &&
+      game.enemyWave.length > 0
+    ) {
+      game.explodeAllEnemies();
     }
 
     if (gameMode === 'LEVELTRANSITION') {
@@ -139,6 +148,8 @@ window.addEventListener('load', function () {
     requestAnimationFrame(gameLoop);
   }
 
-  // Initial call to gameLoop
-  gameLoop(0);
+  // Start the game loop when all images are ready to draw
+  void loadImages().then(() => {
+    requestAnimationFrame(gameLoop);
+  });
 });

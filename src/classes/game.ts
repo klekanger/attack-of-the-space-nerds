@@ -1,4 +1,3 @@
-import splashImage from '../artwork/attack-of-the-space-nerds-splash-screen.webp';
 import { randomBetween } from '../lib/util';
 import { GameMode, type IGame } from '../types';
 import { Background } from './background';
@@ -13,11 +12,12 @@ import { Ui } from './ui';
 const NUM_OF_ENEMY_WAVES = 5;
 const SECONDS_BEFORE_IDLE = 20 * 1000;
 const SECONDS_DIE_TRANSITION = 2 * 1000;
+const SECONDS_LEVEL_TRANSITION = 2 * 1000;
+const SECONDS_BEFORE_RESPAWN = 2 * 1000;
+const INITIAL_GAMESPEED = 0.01;
 const GAMESPEED_INCREASE = 0.002;
 
 export class Game implements IGame {
-  canvas: HTMLCanvasElement;
-  context: CanvasRenderingContext2D | undefined;
   width: number;
   height: number;
   background: Background;
@@ -39,18 +39,19 @@ export class Game implements IGame {
 
   #gameMode: GameMode;
   #audioEnabled: boolean;
+  // Timed change of game mode, counted down in the update method
+  #modeTimer: { remaining: number; nextMode: GameMode } | undefined;
+  // Time until an exploded player is back in the start position. 0 when not waiting.
+  #respawnTimer: number;
 
   constructor(
-    canvas: HTMLCanvasElement,
-    context: CanvasRenderingContext2D | undefined
+    public readonly canvas: HTMLCanvasElement,
+    public readonly context: CanvasRenderingContext2D | undefined
   ) {
-    this.canvas = canvas;
-    this.context = context;
     this.width = canvas.width;
     this.height = canvas.height;
     this.background = new Background(this);
     this.splashScreen = new SplashScreen(this);
-    this.splashScreen.setSplashScreenImage = splashImage;
     this.ui = new Ui(this);
     this.player = new Player(this);
     this.inputHandler = new InputHandler(this);
@@ -58,7 +59,7 @@ export class Game implements IGame {
     this.enemyWave = [];
     this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
     this.particles = [];
-    this.gameSpeed = 0.01;
+    this.gameSpeed = INITIAL_GAMESPEED;
     this.score = 0;
     this.lives = 3;
     this.level = 1;
@@ -68,6 +69,8 @@ export class Game implements IGame {
 
     this.#gameMode = GameMode.INTRO;
     this.#audioEnabled = true;
+    this.#modeTimer = undefined;
+    this.#respawnTimer = 0;
   }
 
   /**
@@ -76,12 +79,14 @@ export class Game implements IGame {
    * @param delta { number } - Time since last frame
    */
   update(delta: number) {
+    this.updateTimers(delta);
+
     this.background.update(delta);
     this.player.update(delta);
 
     // Run update method on all particles, and remove those we don't need anymore
     for (const particle of this.particles) {
-      particle.update();
+      particle.update(delta);
     }
 
     this.particles = this.particles.filter(
@@ -100,10 +105,11 @@ export class Game implements IGame {
 
         // Set gameMode to level transition for 2 seconds
         // and then back to playing
-        this.gameMode = GameMode.LEVELTRANSITION;
-        setTimeout(() => {
-          this.gameMode = GameMode.PLAYING;
-        }, 2000);
+        this.setTimedGameMode(
+          GameMode.LEVELTRANSITION,
+          SECONDS_LEVEL_TRANSITION,
+          GameMode.PLAYING
+        );
       }
     }
 
@@ -118,20 +124,20 @@ export class Game implements IGame {
 
         if (this.lives < 1) {
           this.lives = 0;
-          this.gameMode = GameMode.GAMEOVER;
-
-          setTimeout(() => {
-            this.gameMode = GameMode.IDLE;
-          }, SECONDS_BEFORE_IDLE);
+          this.setTimedGameMode(
+            GameMode.GAMEOVER,
+            SECONDS_BEFORE_IDLE,
+            GameMode.IDLE
+          );
         } else {
           // Not completely dead yet...
           // Set the game mode to die transition for ? seconds
           // and then back to playing
-          this.gameMode = GameMode.DIETRANSITION;
-
-          setTimeout(() => {
-            this.gameMode = GameMode.PLAYING;
-          }, SECONDS_DIE_TRANSITION);
+          this.setTimedGameMode(
+            GameMode.DIETRANSITION,
+            SECONDS_DIE_TRANSITION,
+            GameMode.PLAYING
+          );
         }
 
         enemy.markedForDeletion = true;
@@ -270,14 +276,57 @@ export class Game implements IGame {
       this.score = 0;
       this.lives = 3;
       this.level = 1;
-      this.gameMode = GameMode.PLAYING;
+      this.gameSpeed = INITIAL_GAMESPEED;
+      this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
+      this.levelTransitionTimer = this.levelTransitionReset;
+      this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
     }
 
     this.enemyWave = [];
     this.particles = [];
+    this.player.projectiles = [];
+    this.respawnPlayer();
+  }
+
+  /**
+   * Counts down the timers for timed game mode changes and player respawn.
+   * They run on game time, so they stop when the game loop stops.
+   *
+   * @param delta { number } - Time since last frame
+   */
+  updateTimers(delta: number) {
+    if (this.#respawnTimer > 0) {
+      this.#respawnTimer -= delta;
+      if (this.#respawnTimer <= 0) this.respawnPlayer();
+    }
+
+    if (this.#modeTimer) {
+      this.#modeTimer.remaining -= delta;
+      if (this.#modeTimer.remaining <= 0) {
+        this.gameMode = this.#modeTimer.nextMode;
+      }
+    }
+  }
+
+  /**
+   * Changes game mode now, and then to another game mode after a given time.
+   * Setting the game mode in any other way cancels the timed change.
+   *
+   * @param mode { GameMode } - The game mode to change to now
+   * @param duration { number } - Milliseconds before changing to nextMode
+   * @param nextMode { GameMode } - The game mode to change to afterwards
+   */
+  setTimedGameMode(mode: GameMode, duration: number, nextMode: GameMode) {
+    this.#gameMode = mode;
+    this.#modeTimer = { remaining: duration, nextMode };
+  }
+
+  // Moves the player back to the start position
+  respawnPlayer() {
+    this.#respawnTimer = 0;
     this.player.x = this.width / 2 - this.player.width / 2;
     this.player.y = this.height - this.player.height - 10;
-    this.player.projectiles = [];
+    this.player.canShoot = true;
   }
 
   explodeAllEnemies() {
@@ -297,12 +346,7 @@ export class Game implements IGame {
     this.player.y = -100;
 
     // Move the player back to the start position after 2 seconds
-    setTimeout(() => {
-      this.player.x = this.width / 2 - this.player.width / 2;
-      this.player.y = this.height - this.player.height - 10;
-
-      this.player.canShoot = true;
-    }, 2000);
+    this.#respawnTimer = SECONDS_BEFORE_RESPAWN;
   }
 
   /**
@@ -338,6 +382,7 @@ export class Game implements IGame {
 
   set gameMode(newMode: GameMode) {
     this.#gameMode = newMode;
+    this.#modeTimer = undefined;
   }
 
   get audioEnabled(): boolean {

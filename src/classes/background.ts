@@ -1,5 +1,4 @@
-import backgroundImageLayer2 from '../artwork/foreground-stars.webp';
-import backgroundImageLayer1 from '../artwork/GalaxyUno.webp';
+import { images } from '../lib/assets';
 import type { IBackground, IGame } from '../types';
 import { Layer } from './layer';
 
@@ -11,10 +10,8 @@ export class Background implements IBackground {
   layers: Layer[];
 
   constructor(private readonly game: IGame) {
-    this.image1 = new Image();
-    this.image1.src = backgroundImageLayer1;
-    this.image2 = new Image();
-    this.image2.src = backgroundImageLayer2;
+    this.image1 = images.backgroundGalaxy;
+    this.image2 = images.backgroundStars;
     this.layer1 = new Layer(this.game, this.image1, 0.1);
     this.layer2 = new Layer(this.game, this.image2, 0.15);
     this.layers = [this.layer1, this.layer2];

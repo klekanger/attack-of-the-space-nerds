@@ -1,3 +1,4 @@
+import { images } from '../lib/assets';
 import { GameMode, type IGame, type ISplashScreen } from '../types';
 
 export class SplashScreen implements ISplashScreen {
@@ -34,7 +35,7 @@ export class SplashScreen implements ISplashScreen {
     this.height = game.height;
     this.zoom = 1.1;
     this.zoomDirection = 0.000_01;
-    this.splashImage = new Image();
+    this.splashImage = images.splash;
     this.backgroundColor = 'rgba(0 0 0 / 0.7)';
     this.textColor1 = 'rgba(215 225 230 / 1)';
     this.textColor2 = 'rgba(95 131 127 / 1)';
@@ -106,11 +107,6 @@ export class SplashScreen implements ISplashScreen {
     );
 
     context.restore();
-  }
-
-  // Setter for splashscreen image
-  set setSplashScreenImage(image: string) {
-    this.splashImage.src = image;
   }
 
   // Check if cursor is inside textBoundingBox

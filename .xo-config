@@ -14,5 +14,10 @@
         ]
       }
     ]
-  }
+  },
+  "ignores": [
+    "vite.config.js",
+    "src/vite-env.d.ts",
+    "src/classes/sfx.ts"
+  ]
 }

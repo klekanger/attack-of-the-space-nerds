@@ -1,10 +1,11 @@
-import bigEarsImage from '../artwork/bigEars.png';
-import enemyShotImage from '../artwork/laserGreenShot.png';
-import scaryGeekImage from '../artwork/scaryGeek.png';
+import { images } from '../lib/assets';
 import { calculateSineWave, chaseMovement } from '../lib/movements';
 import { randomBetween } from '../lib/util';
 import type { IEnemy, IGame } from '../types';
 import { Explosion1, Hit } from './sfx';
+
+// Milliseconds between each sprite animation frame
+const ANIMATION_INTERVAL = 1000 / 12;
 
 // **************************************
 // Main enemy class that all enemies
@@ -46,7 +47,7 @@ export class Enemy implements IEnemy {
     this.shootTimer = randomBetween(1000, 5000);
     this.shootInterval = this.shootTimer;
     this.animationTimer = 0;
-    this.animationInterval = 200 / game.fps;
+    this.animationInterval = ANIMATION_INTERVAL;
   }
 
   /**
@@ -56,48 +57,27 @@ export class Enemy implements IEnemy {
    * @param delta { number } - Time since last frame
    */
   update(delta: number) {
-    if (this.x <= 0 || this.x >= this.game.width - this.width) {
-      this.speed = -this.speed;
-    }
-
-    // ***************************************
-    // Different movement for different enemies
-    // ***************************************
-    if (this instanceof ScaryGeek) {
-      const { x, y } = chaseMovement({
-        playerX: this.game.player.x,
-        playerY: this.game.player.y,
-        enemyX: this.x,
-        enemyY: this.y,
-        speed: 2,
-        delta: delta / 10,
-        xMultiply: 1 + this.game.level + this.game.gameSpeed,
-        yMultiply: 0.5 + this.game.level / 10 + this.game.gameSpeed,
-        direction: this.direction,
-      });
-      this.x = x;
-      this.y = y;
-    }
-
-    if (this instanceof BigEars) {
-      this.y += (this.verticalSpeed + this.game.gameSpeed) * delta;
-      this.x = calculateSineWave({
-        yPosition: this.y,
-        xStart: this.xStart,
-        viewportWidth: this.game.width - 100,
-      });
-    }
+    this.move(delta);
 
     // Reached bottom of screen, mark for deletion
     if (this.y > this.game.height) this.markedForDeletion = true;
 
     // Increase frame to animate the enemies
-    if (this.animationTimer > this.animationInterval) {
+    this.animationTimer += delta;
+    if (this.animationTimer >= this.animationInterval) {
       this.frame = (this.frame + 1) % this.maxFrame;
-      this.animationTimer = 0;
-    } else {
-      this.animationTimer++;
+      this.animationTimer -= this.animationInterval; // Keep the remainder, so that the speed is the same on all screen refresh rates
     }
+  }
+
+  /**
+   * Moves the enemy. The base enemy falls straight down.
+   * Override this in a subclass to give an enemy type its own movement.
+   *
+   * @param delta { number } - Time since last frame
+   */
+  move(delta: number) {
+    this.y += this.verticalSpeed * delta;
   }
 
   /**
@@ -149,11 +129,27 @@ export class ScaryGeek extends Enemy {
     this.maxFrame = 23;
     this.frame = Math.floor(Math.random() * this.maxFrame);
     this.multisprite = true;
-    this.image = new Image();
-    this.image.src = scaryGeekImage;
+    this.image = images.scaryGeek;
     this.lives = 3;
     this.score = this.lives;
     this.direction = Math.random() < 0.5 ? -1 : 1;
+  }
+
+  // Chases the player while swaying from side to side
+  move(delta: number) {
+    const { x, y } = chaseMovement({
+      playerX: this.game.player.x,
+      playerY: this.game.player.y,
+      enemyX: this.x,
+      enemyY: this.y,
+      speed: 2,
+      delta: delta / 10,
+      xMultiply: 1 + this.game.level + this.game.gameSpeed,
+      yMultiply: 0.5 + this.game.level / 10 + this.game.gameSpeed,
+      direction: this.direction,
+    });
+    this.x = x;
+    this.y = y;
   }
 }
 
@@ -174,11 +170,20 @@ export class BigEars extends Enemy {
     this.maxFrame = 23;
     this.frame = Math.floor(Math.random() * this.maxFrame);
     this.multisprite = true;
-    this.image = new Image();
-    this.image.src = bigEarsImage;
+    this.image = images.bigEars;
     this.lives = 2;
     this.score = this.lives;
     this.canShoot = false;
+  }
+
+  // Falls down the screen in a wide sine wave
+  move(delta: number) {
+    this.y += (this.verticalSpeed + this.game.gameSpeed) * delta;
+    this.x = calculateSineWave({
+      yPosition: this.y,
+      xStart: this.xStart,
+      viewportWidth: this.game.width - 100,
+    });
   }
 }
 
@@ -200,19 +205,9 @@ export class EnemyBomb extends Enemy {
     this.maxFrame = 23;
     this.frame = Math.floor(Math.random() * this.maxFrame);
     this.multisprite = false;
-    this.image = new Image();
-    this.image.src = enemyShotImage;
+    this.image = images.enemyBomb;
     this.lives = 1;
     this.score = this.lives;
     this.canShoot = false;
-  }
-
-  // We'll override the update method for enemy bombs, as they will move and behave differently
-  update(delta: number): void {
-    this.y += this.verticalSpeed * delta;
-    if (this.y > this.game.height) this.markedForDeletion = true;
-
-    // Sprite animation
-    this.frame = this.frame < this.maxFrame ? (this.frame + 1) * delta : 0;
   }
 }

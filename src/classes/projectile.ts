@@ -1,4 +1,4 @@
-import projectileImage from '../artwork/laserGreen.png';
+import { images } from '../lib/assets';
 import type { IGame, IProjectile } from '../types';
 
 export class Projectile implements IProjectile {
@@ -9,14 +9,13 @@ export class Projectile implements IProjectile {
   direction!: 'up' | 'down';
   selectDirection: Record<string, number>;
   markedForDeletion: boolean;
-  image: HTMLImageElement;
+  image!: HTMLImageElement;
 
   constructor(protected readonly game: IGame, public readonly x: number) {
     this.y = this.game.height - this.game.player.height;
     this.width = 10;
     this.height = 3;
     this.speed = 1;
-    this.image = new Image();
     this.markedForDeletion = false;
     this.selectDirection = {
       up: 1,
@@ -46,6 +45,6 @@ export class PlayerProjectile extends Projectile {
   constructor(game: IGame, x: number) {
     super(game, x);
     this.direction = 'up';
-    this.image.src = projectileImage;
+    this.image = images.playerProjectile;
   }
 }

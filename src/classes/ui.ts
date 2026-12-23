@@ -1,4 +1,4 @@
-import playerImage from '../artwork/player.png';
+import { images } from '../lib/assets';
 import type { IGame, IUi } from '../types';
 
 export class Ui implements IUi {
@@ -11,8 +11,7 @@ export class Ui implements IUi {
     this.fontSize = 25;
     this.fontFamily = 'Press Start 2P';
     this.textColor = 'rgba(215 225 230 / 1)';
-    this.playerImage = new Image();
-    this.playerImage.src = playerImage;
+    this.playerImage = images.player;
   }
 
   /**

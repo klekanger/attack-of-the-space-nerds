@@ -9,7 +9,7 @@ export class InputHandler implements IInputHandler {
   previousMouseX: number;
 
   constructor(private readonly game: IGame) {
-    this.canvas = document.querySelector('#canvas1')!;
+    this.canvas = game.canvas;
     this.mouseX = 0;
     this.mouseY = 0;
     this.isMouseDown = false;
@@ -94,8 +94,8 @@ export class InputHandler implements IInputHandler {
     const scaleX = canvas.width / canvasRect.width;
     const scaleY = canvas.height / canvasRect.height;
 
-    const x = ((event.clientX || 0) - canvasRect.left) * scaleX;
-    const y = ((event.clientY || 0) - canvasRect.top) * scaleY;
+    const x = ((event.clientX ?? 0) - canvasRect.left) * scaleX;
+    const y = ((event.clientY ?? 0) - canvasRect.top) * scaleY;
 
     return { x, y };
   }
