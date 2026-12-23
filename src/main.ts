@@ -11,7 +11,7 @@ import { GameMode } from './types';
 // Longest time (in milliseconds) the game moves forward in one frame
 const MAX_DELTA = 50;
 
-window.addEventListener('load', function () {
+window.addEventListener('load', () => {
   // Set up main game canvas
   const canvas: HTMLCanvasElement = document.querySelector('#canvas1')!;
   const context = canvas.getContext('2d')!;
@@ -77,29 +77,29 @@ window.addEventListener('load', function () {
     });
   });
 
-  let previousTimeStamp: number | undefined;
+  let previousTimestamp: number | undefined;
 
   // *******************
   // Game animation loop
   // *******************
   function gameLoop(timestamp: number) {
-    const elapsed = timestamp - (previousTimeStamp ?? timestamp);
-    previousTimeStamp = timestamp;
+    const elapsed = timestamp - (previousTimestamp ?? timestamp);
+    previousTimestamp = timestamp;
     game.fps = elapsed > 0 ? Math.round(1000 / elapsed) : 0;
 
     // Cap delta, so that nothing jumps across the screen after a long frame (for example when returning from another tab)
     const delta = Math.min(elapsed, MAX_DELTA);
 
-    const gameMode = game.gameMode;
+    const { gameMode } = game;
 
     // Show pre-intro screen - the user can choose to play with or without audio
-    if (gameMode === 'INTRO' && context) {
+    if (gameMode === GameMode.INTRO) {
       game.splashScreen.update(delta);
       game.splashScreen.draw(context);
     }
 
     // Show intro screen
-    if (gameMode === 'IDLE' && context) {
+    if (gameMode === GameMode.IDLE) {
       game.splashScreen.update(delta);
       game.splashScreen.draw(context);
 
@@ -120,13 +120,16 @@ window.addEventListener('load', function () {
 
     // Clears all enemies and particles
     if (
-      (gameMode === 'DIETRANSITION' || gameMode === 'GAMEOVER') &&
+      (gameMode === GameMode.DIETRANSITION || gameMode === GameMode.GAMEOVER) &&
       game.enemyWave.length > 0
     ) {
       game.explodeAllEnemies();
     }
 
-    if (gameMode === 'LEVELTRANSITION') {
+    // The game stands still while paused, but is still drawn
+    if (gameMode === GameMode.PAUSED) game.draw(context);
+
+    if (gameMode === GameMode.LEVELTRANSITION) {
       game.update(delta);
       if (context) game.draw(context);
       game.levelTransition(delta);
@@ -134,9 +137,9 @@ window.addEventListener('load', function () {
 
     // We're playing - run update and render methods for normal gameplay
     if (
-      gameMode === 'PLAYING' ||
-      gameMode === 'DIETRANSITION' ||
-      gameMode === 'GAMEOVER'
+      gameMode === GameMode.PLAYING ||
+      gameMode === GameMode.DIETRANSITION ||
+      gameMode === GameMode.GAMEOVER
     ) {
       if (!introMusic.paused) introMusic.pause();
 

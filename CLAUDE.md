@@ -13,7 +13,9 @@ Use npm.
 - `npm run check`: type check, lint and tests; run it before finishing a change
 - `npm test`: Vitest, run once (`npm run test:watch` to watch)
 - `npx vitest run src/classes/game.test.ts`: one test file; add `-t "name"` for one test
-- `npm run lint`: XO with Prettier; add `-- --fix` to fix. Rule overrides and ignored files are in `.xo-config`.
+- `npm run lint`: XO, then a Prettier format check. `npm run format` fixes formatting. XO rules and ignored files are in `xo.config.js`.
+
+TypeScript stays on version 6 until XO supports version 7.
 
 ## Testing
 
@@ -28,6 +30,7 @@ Tests sit next to the code as `*.test.ts` and run in jsdom, with no canvas conte
 - `INTRO`: audio/no-audio choice, needed so a user click unlocks audio playback
 - `IDLE`: intro screen with music
 - `PLAYING`
+- `PAUSED`: only entered from `PLAYING` (P, Escape or the window losing focus); the game is drawn but not updated
 - `DIETRANSITION` / `LEVELTRANSITION`: return to `PLAYING` after 2 seconds
 - `GAMEOVER`: returns to `IDLE` after 20 seconds
 
@@ -38,6 +41,10 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 **Types.** Classes implement matching `I*` types in `src/types/index.ts`, and entities depend on `IGame` rather than importing `Game`. This avoids circular imports. When adding a public member to a class that others use through `IGame`, update its `I*` type too.
 
 **Entity removal.** Entities set `markedForDeletion = true`, and the owning array is filtered during the owner's update. Player projectiles are owned by `Player.projectiles`, not `Game`.
+
+**Collisions.** `Game.detectCollision` compares two rectangles. Player against enemy uses the smaller `hitbox` of both; projectiles use the full enemy rectangle. A destroyed or invincible player is skipped. The player is hidden with `isDestroyed`, not moved off screen.
+
+**Effects.** `Game.createExplosion`, `createSparks`, `shakeScreen` and `freeze` (a short stop of the whole update, for impact) are the building blocks for game feel. Sparks and shockwaves (`src/classes/effects.ts`) live in `Game.effects` and are drawn with additive blending. The engine flame belongs to `Player`.
 
 **Enemies.** Each enemy subclass overrides `move(delta)` for its own movement (helpers in `src/lib/movements.ts`); the base `Enemy` falls straight down, which is what `EnemyBomb` uses. Bombs are themselves `Enemy` objects in `Game.enemyWave`, so they collide with the player, can be shot, and must be gone before the next wave spawns. `canShoot` also decides draw order: enemies with `canShoot = false` are drawn underneath the others. A new enemy type must also be added to `Game.addEnemyWave` to appear.
 

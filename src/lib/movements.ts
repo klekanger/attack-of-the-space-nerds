@@ -35,7 +35,7 @@ export function chaseMovement({
   // Calculate the distance between the player and enemy spaceships
   const dx = playerX - enemyX;
   const dy = playerY - enemyY;
-  const distance = Math.sqrt(dx * dx + dy * dy);
+  const distance = Math.hypot(dx, dy);
 
   // Calculate the velocity needed to move towards the player
   const vx = (dx / distance) * speed * xMultiply;

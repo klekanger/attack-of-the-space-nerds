@@ -18,7 +18,11 @@ export class Particle implements IParticle {
   colorPalette: Array<{ r: number; g: number; b: number }>;
   currentAlpha: number;
 
-  constructor(private readonly game: IGame, x: number, y: number) {
+  constructor(
+    private readonly game: IGame,
+    x: number,
+    y: number
+  ) {
     this.x = x || Math.round(Math.random() * game.width);
     this.y = y || Math.round(Math.random() * game.height);
     this.radius = Math.ceil(Math.random() * 10);

@@ -16,8 +16,7 @@ function addEnemy(game: Game, enemy: Enemy) {
 
 // Places a player projectile on top of the enemy
 function shootAt(game: Game, enemy: Enemy) {
-  const projectile = new PlayerProjectile(game, enemy.x + 10);
-  projectile.y = enemy.y + 10;
+  const projectile = new PlayerProjectile(game, enemy.x + 10, enemy.y + 10);
   game.player.projectiles.push(projectile);
   return projectile;
 }
@@ -100,7 +99,7 @@ describe('levels', () => {
 
   it('moves to the next level after the last wave, and gets faster', () => {
     const game = createTestGame();
-    const gameSpeed = game.gameSpeed;
+    const { gameSpeed } = game;
     game.enemyWaveCounter = 0;
 
     game.update(1);
@@ -133,7 +132,7 @@ describe('losing lives', () => {
 
     expect(game.lives).toBe(2);
     expect(game.gameMode).toBe(GameMode.DIETRANSITION);
-    expect(game.player.canShoot).toBe(false);
+    expect(game.player.isDestroyed).toBe(true);
     expect(game.enemyWave).toHaveLength(0);
   });
 
@@ -147,13 +146,13 @@ describe('losing lives', () => {
     advance(game, 1900);
     expect(game.gameMode).toBe(GameMode.DIETRANSITION);
 
-    // No new enemies in this test, so that the player stays where it respawns
-    game.enemyWaveCounter = 0;
-    advance(game, 200);
+    // The game also stands still for a moment when the player is hit
+    advance(game, 300);
+    expect(game.player.isDestroyed).toBe(false);
     expect(game.player.canShoot).toBe(true);
     expect(game.player.x).toBe(startX);
     expect(game.player.y).toBe(startY);
-    expect(game.gameMode).not.toBe(GameMode.DIETRANSITION);
+    expect(game.gameMode).toBe(GameMode.PLAYING);
   });
 
   it('ends the game when the last life is lost, and returns to the intro screen after 20 seconds', () => {
@@ -168,8 +167,91 @@ describe('losing lives', () => {
     advance(game, 19_900);
     expect(game.gameMode).toBe(GameMode.GAMEOVER);
 
-    advance(game, 200);
+    advance(game, 300);
     expect(game.gameMode).toBe(GameMode.IDLE);
+    expect(game.player.isDestroyed).toBe(true);
+  });
+
+  it('can not be hit for 2 seconds after respawning', () => {
+    const game = createTestGame();
+    crashPlayerInto(game);
+    game.update(1);
+    advance(game, 2200);
+    expect(game.player.isInvincible).toBe(true);
+
+    crashPlayerInto(game);
+    game.update(1);
+    expect(game.lives).toBe(2);
+
+    game.enemyWave = [];
+    game.enemyWaveCounter = 0;
+    game.player.invincibleTimer = 1;
+    game.player.update(10);
+    expect(game.player.isInvincible).toBe(false);
+
+    crashPlayerInto(game);
+    game.update(1);
+    expect(game.lives).toBe(1);
+  });
+
+  it('is not hit by an enemy that only touches the edge of the ship image', () => {
+    const game = createTestGame();
+    const bomb = new EnemyBomb(game, 0, game.player.y);
+    bomb.verticalSpeed = 0;
+    bomb.x = game.player.x - bomb.width + 10; // The images overlap by 10 pixels
+    game.enemyWave = [bomb];
+
+    game.update(1);
+
+    expect(game.detectCollision(game.player, bomb)).toBe(true);
+    expect(game.lives).toBe(3);
+  });
+});
+
+describe('game feel', () => {
+  it('stands still for a moment when an enemy is killed', () => {
+    const game = createTestGame();
+    const enemy = addEnemy(game, new ScaryGeek(game));
+    const other = new EnemyBomb(game, 100, 100);
+    game.enemyWave.push(other);
+    enemy.lives = 1;
+    shootAt(game, enemy);
+    game.update(1);
+    const { y } = other;
+
+    game.update(10);
+    expect(other.y).toBe(y);
+
+    advance(game, 100);
+    expect(other.y).toBeGreaterThan(y);
+  });
+
+  it('adds an explosion that disappears again', () => {
+    const game = createTestGame();
+    const enemy = addEnemy(game, new ScaryGeek(game));
+    enemy.lives = 1;
+    shootAt(game, enemy);
+
+    game.update(1);
+    expect(game.effects.length).toBeGreaterThan(0);
+
+    game.enemyWaveCounter = 0;
+    advance(game, 1500);
+    expect(game.effects).toHaveLength(0);
+  });
+
+  it('pauses and continues, but only during play', () => {
+    const game = createTestGame();
+
+    game.togglePause();
+    expect(game.gameMode).toBe(GameMode.PAUSED);
+
+    game.togglePause();
+    expect(game.gameMode).toBe(GameMode.PLAYING);
+
+    game.gameMode = GameMode.GAMEOVER;
+    game.togglePause();
+    expect(game.gameMode).toBe(GameMode.GAMEOVER);
   });
 });
 
@@ -215,11 +297,11 @@ describe('restarting', () => {
     const game = createTestGame();
     crashPlayerInto(game);
     game.update(1);
-    expect(game.player.canShoot).toBe(false);
+    expect(game.player.isDestroyed).toBe(true);
 
     game.initGame(true);
 
+    expect(game.player.isDestroyed).toBe(false);
     expect(game.player.canShoot).toBe(true);
-    expect(game.player.y).toBeGreaterThan(0);
   });
 });

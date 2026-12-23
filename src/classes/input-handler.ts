@@ -1,5 +1,23 @@
 import { GameMode, type IGame, type IInputHandler } from '../types';
 
+// The keys that control the spaceship
+const GAME_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'a',
+  'd',
+  'w',
+  's',
+  ' ',
+]);
+
+// Makes letter keys work the same with and without caps lock or shift
+function normalizeKey(key: string): string {
+  return key.length === 1 ? key.toLowerCase() : key;
+}
+
 export class InputHandler implements IInputHandler {
   canvas: HTMLCanvasElement;
   mouseX: number;
@@ -26,6 +44,12 @@ export class InputHandler implements IInputHandler {
     this.canvas.addEventListener('touchstart', (event) => {
       event.preventDefault();
 
+      // A touch continues a paused game
+      if (this.game.gameMode === GameMode.PAUSED) {
+        this.game.togglePause();
+        return;
+      }
+
       const { x } = this.getMousePosition(event.touches[0], this.canvas);
 
       if (x < this.game.player.x) {
@@ -51,23 +75,38 @@ export class InputHandler implements IInputHandler {
   // Add keyboard event listeners
   setKeyboardEventListeners() {
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'p' && this.game.gameMode !== GameMode.PLAYING) {
-        // Resets game and changes game mode to PLAYING
-        this.game.initGame(true);
-      } else if (
-        (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-        !this.game.keys.includes(event.key)
-      ) {
-        this.game.keys.push(event.key);
-      } else if (event.key === ' ' && !this.game.keys.includes(event.key)) {
-        this.game.keys.push(event.key);
+      const key = normalizeKey(event.key);
+
+      if (key === 'p' || key === 'Escape') {
+        if (event.repeat) return;
+
+        if (
+          this.game.gameMode === GameMode.PLAYING ||
+          this.game.gameMode === GameMode.PAUSED
+        ) {
+          this.game.togglePause();
+        } else if (key === 'p' && this.game.gameMode === GameMode.GAMEOVER) {
+          // Resets game and changes game mode to PLAYING
+          this.game.initGame(true);
+        }
+      } else if (GAME_KEYS.has(key)) {
+        event.preventDefault(); // Don't scroll the page with space and arrow keys
+        if (!this.game.keys.includes(key)) this.game.keys.push(key);
       }
     });
 
     window.addEventListener('keyup', (event) => {
-      if (this.game.keys.includes(event.key)) {
-        this.game.keys.splice(this.game.keys.indexOf(event.key), 1);
+      const key = normalizeKey(event.key);
+
+      if (this.game.keys.includes(key)) {
+        this.game.keys.splice(this.game.keys.indexOf(key), 1);
       }
+    });
+
+    // Pause when the player leaves the window. The keyup events are not received then, so release all keys.
+    window.addEventListener('blur', () => {
+      this.game.keys = [];
+      this.game.pause();
     });
   }
 

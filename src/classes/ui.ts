@@ -1,5 +1,5 @@
 import { images } from '../lib/assets';
-import type { IGame, IUi } from '../types';
+import { GameMode, type IGame, type IUi } from '../types';
 
 export class Ui implements IUi {
   fontSize: number;
@@ -41,40 +41,36 @@ export class Ui implements IUi {
       );
     }
 
-    // Draw "Game Over" text on canvas
-    if (this.game.gameMode === 'GAMEOVER') {
-      context.font = `50px '${this.fontFamily}'`;
-      context.fillStyle = 'rgba(255 255 255 / 0.6)';
-      context.textAlign = 'center';
-      context.fillText(
-        'Game Over',
-        this.game.width / 2,
-        this.game.height / 2 - 60
-      );
-      context.font = `20px '${this.fontFamily}'`;
-      context.fillStyle = 'rgba(156	125	1	/ 0.6)';
-      context.fillText(
-        'Press P to play again',
-        this.game.width / 2,
-        this.game.height / 2
-      );
+    if (this.game.gameMode === GameMode.GAMEOVER) {
+      this.drawCenterText(context, 'Game Over', 'Press P to play again');
     }
 
-    // Draw transition text when life is lost
-    if (this.game.gameMode === 'DIETRANSITION') {
-      context.font = `50px '${this.fontFamily}'`;
-      context.fillStyle = 'rgba(255 255 255 / 0.6)';
-      context.textAlign = 'center';
-      context.fillText(
-        'Life lost',
-        this.game.width / 2,
-        this.game.height / 2 - 60
-      );
-      context.font = `20px '${this.fontFamily}'`;
-      context.fillStyle = 'rgba(156	125	1	/ 0.6)';
-      context.fillText('Try again', this.game.width / 2, this.game.height / 2);
+    // Transition text when life is lost
+    if (this.game.gameMode === GameMode.DIETRANSITION) {
+      this.drawCenterText(context, 'Life lost', 'Try again');
+    }
+
+    if (this.game.gameMode === GameMode.PAUSED) {
+      this.drawCenterText(context, 'Paused', 'Press P to continue');
     }
 
     context.restore();
+  }
+
+  /**
+   * Draws a large title with a smaller text underneath, in the middle of the screen.
+   */
+  drawCenterText(
+    context: CanvasRenderingContext2D,
+    title: string,
+    subtitle: string
+  ) {
+    context.textAlign = 'center';
+    context.font = `50px '${this.fontFamily}'`;
+    context.fillStyle = 'rgba(255 255 255 / 0.6)';
+    context.fillText(title, this.game.width / 2, this.game.height / 2 - 60);
+    context.font = `20px '${this.fontFamily}'`;
+    context.fillStyle = 'rgba(156 125 1 / 0.6)';
+    context.fillText(subtitle, this.game.width / 2, this.game.height / 2);
   }
 }

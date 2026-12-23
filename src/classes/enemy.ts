@@ -1,11 +1,13 @@
 import { images } from '../lib/assets';
 import { calculateSineWave, chaseMovement } from '../lib/movements';
 import { randomBetween } from '../lib/util';
-import type { IEnemy, IGame } from '../types';
+import type { IEnemy, IGame, IRect } from '../types';
 import { Explosion1, Hit } from './sfx';
 
 // Milliseconds between each sprite animation frame
 const ANIMATION_INTERVAL = 1000 / 12;
+// The hitbox for crashing into the player is smaller than the enemy image
+const HITBOX_INSET = 0.15;
 
 // **************************************
 // Main enemy class that all enemies
@@ -32,6 +34,8 @@ export class Enemy implements IEnemy {
   shootInterval: number;
   animationTimer: number;
   animationInterval: number;
+  hitFlashTimer: number;
+  killFreeze: number;
 
   constructor(protected readonly game: IGame) {
     this.width = 98;
@@ -48,6 +52,8 @@ export class Enemy implements IEnemy {
     this.shootInterval = this.shootTimer;
     this.animationTimer = 0;
     this.animationInterval = ANIMATION_INTERVAL;
+    this.hitFlashTimer = 0; // The enemy is drawn brighter while this is above 0
+    this.killFreeze = 0; // Milliseconds the game freezes when this enemy is killed
   }
 
   /**
@@ -58,6 +64,8 @@ export class Enemy implements IEnemy {
    */
   update(delta: number) {
     this.move(delta);
+
+    if (this.hitFlashTimer > 0) this.hitFlashTimer -= delta;
 
     // Reached bottom of screen, mark for deletion
     if (this.y > this.game.height) this.markedForDeletion = true;
@@ -87,6 +95,19 @@ export class Enemy implements IEnemy {
    * @param context { CanvasRenderingContext2D } - canvas context
    */
   draw(context: CanvasRenderingContext2D) {
+    this.drawImage(context);
+
+    // Flash when hit: drawing the image again on top of itself makes it brighter
+    if (this.hitFlashTimer > 0) {
+      context.save();
+      context.globalCompositeOperation = 'lighter';
+      this.drawImage(context);
+      this.drawImage(context);
+      context.restore();
+    }
+  }
+
+  drawImage(context: CanvasRenderingContext2D) {
     if (this.multisprite)
       context.drawImage(
         this.image,
@@ -100,6 +121,18 @@ export class Enemy implements IEnemy {
         this.height
       );
     else context.drawImage(this.image, this.x, this.y);
+  }
+
+  /**
+   * The part of the enemy that destroys the player when touched
+   */
+  get hitbox(): IRect {
+    return {
+      x: this.x + this.width * HITBOX_INSET,
+      y: this.y + this.height * HITBOX_INSET,
+      width: this.width * (1 - 2 * HITBOX_INSET),
+      height: this.height * (1 - 2 * HITBOX_INSET),
+    };
   }
 
   playHitSound() {
@@ -132,6 +165,7 @@ export class ScaryGeek extends Enemy {
     this.image = images.scaryGeek;
     this.lives = 3;
     this.score = this.lives;
+    this.killFreeze = 40;
     this.direction = Math.random() < 0.5 ? -1 : 1;
   }
 
@@ -173,6 +207,7 @@ export class BigEars extends Enemy {
     this.image = images.bigEars;
     this.lives = 2;
     this.score = this.lives;
+    this.killFreeze = 30;
     this.canShoot = false;
   }
 

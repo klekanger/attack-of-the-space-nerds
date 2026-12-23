@@ -12,6 +12,23 @@ export function randomBetween(min: number, max: number): number {
 }
 
 /**
+ * Moves a number towards a target, without passing it.
+ *
+ * @param {number} current The number to move
+ * @param {number} target The number to move towards
+ * @param {number} maxChange The most `current` can change
+ * @returns {number} The new value
+ */
+export function approach(
+  current: number,
+  target: number,
+  maxChange: number
+): number {
+  if (current < target) return Math.min(current + maxChange, target);
+  return Math.max(current - maxChange, target);
+}
+
+/**
  * Makes a number random positive or negative
  *
  * @param {number} number_ Number to make positive or negative

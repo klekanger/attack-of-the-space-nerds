@@ -2,7 +2,6 @@ import { images } from '../lib/assets';
 import type { IGame, IProjectile } from '../types';
 
 export class Projectile implements IProjectile {
-  y: number;
   width: number;
   height: number;
   speed: number;
@@ -11,8 +10,11 @@ export class Projectile implements IProjectile {
   markedForDeletion: boolean;
   image!: HTMLImageElement;
 
-  constructor(protected readonly game: IGame, public readonly x: number) {
-    this.y = this.game.height - this.game.player.height;
+  constructor(
+    protected readonly game: IGame,
+    public readonly x: number,
+    public y: number
+  ) {
     this.width = 10;
     this.height = 3;
     this.speed = 1;
@@ -42,8 +44,8 @@ export class Projectile implements IProjectile {
 }
 
 export class PlayerProjectile extends Projectile {
-  constructor(game: IGame, x: number) {
-    super(game, x);
+  constructor(game: IGame, x: number, y: number) {
+    super(game, x, y);
     this.direction = 'up';
     this.image = images.playerProjectile;
   }

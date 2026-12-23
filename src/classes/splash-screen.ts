@@ -34,7 +34,7 @@ export class SplashScreen implements ISplashScreen {
     this.width = game.width;
     this.height = game.height;
     this.zoom = 1.1;
-    this.zoomDirection = 0.000_01;
+    this.zoomDirection = 0.00001;
     this.splashImage = images.splash;
     this.backgroundColor = 'rgba(0 0 0 / 0.7)';
     this.textColor1 = 'rgba(215 225 230 / 1)';

@@ -2,10 +2,27 @@ export enum GameMode {
   INTRO = 'INTRO',
   IDLE = 'IDLE',
   PLAYING = 'PLAYING',
+  PAUSED = 'PAUSED',
   DIETRANSITION = 'DIETRANSITION',
   LEVELTRANSITION = 'LEVELTRANSITION',
   GAMEOVER = 'GAMEOVER',
 }
+
+// A rectangle, used for collision detection
+export type IRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+// Visual effects that are drawn on top of the game, like sparks and shockwaves
+export type IEffect = {
+  markedForDeletion: boolean;
+
+  update(delta: number): void;
+  draw(context: CanvasRenderingContext2D): void;
+};
 
 export type ISetupIntroScreen = {
   introPlaceholder: HTMLElement;
@@ -73,16 +90,23 @@ export type IPlayer = {
   x: number;
   y: number;
   speedX: number;
+  speedY: number;
   maxSpeed: number;
+  maxSpeedY: number;
   playerImages: HTMLImageElement[];
   imageToDraw: HTMLImageElement;
   projectiles: Array<Required<IProjectile>>;
   shootTimer: number;
   canShoot: boolean;
+  isDestroyed: boolean;
+  invincibleTimer: number;
+  readonly isInvincible: boolean;
+  readonly hitbox: IRect;
   shotsPerSecond: number;
   sfxShoot: IShoot;
   sfxPlayerExplosion: IPlayerExplosion;
 
+  reset(): void;
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
   shoot(): void;
@@ -165,6 +189,7 @@ export type IGame = {
   enemyWave: IEnemy[];
   enemyWaveCounter: number;
   particles: IParticle[];
+  effects: IEffect[];
   gameSpeed: number;
   score: number;
   lives: number;
@@ -178,12 +203,18 @@ export type IGame = {
   draw(context: CanvasRenderingContext2D): void;
   addEnemyWave(): void;
   enemyShoot(enemy: IEnemy): void;
-  createParticles(particleCount: number, enemyToBlowUp: IEnemy | IPlayer): void;
-  detectCollision(rect1: IPlayer | IProjectile, rect2: IEnemy): boolean;
+  createParticles(particleCount: number, enemyToBlowUp: IRect): void;
+  createSparks(x: number, y: number, count: number, maxSpeed: number): void;
+  createExplosion(target: IRect, size: number): void;
+  detectCollision(rect1: IRect, rect2: IRect): boolean;
+  shakeScreen(magnitude: number, duration: number): void;
+  freeze(duration: number): void;
+  pause(): void;
+  togglePause(): void;
   initGame(fullReset: boolean): void;
   updateTimers(delta: number): void;
   setTimedGameMode(mode: GameMode, duration: number, nextMode: GameMode): void;
-  respawnPlayer(): void;
+  respawnPlayer(invincible?: boolean): void;
   explodeAllEnemies(): void;
   explodePlayer(): void;
   levelTransition(delta: number): void;
@@ -210,6 +241,9 @@ export type IEnemy = {
   shootInterval: number;
   animationTimer: number;
   animationInterval: number;
+  hitFlashTimer: number;
+  killFreeze: number;
+  readonly hitbox: IRect;
   direction?: number;
 
   update(delta: number): void;

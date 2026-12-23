@@ -7,26 +7,27 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "lint": "xo --prettier --space",
+    "lint": "xo && prettier --check src \"*.{js,cjs,json,md,html}\"",
+    "format": "prettier --write src \"*.{js,cjs,json,md,html}\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "tsc && npm run lint && npm test"
   },
   "devDependencies": {
-    "dependency-cruiser": "^12.12.2",
+    "dependency-cruiser": "^18.9.1",
     "jsdom": "^31.3.0",
-    "prettier-plugin-organize-imports": "^3.2.4",
-    "stylelint": "^15.11.0",
-    "stylelint-config-standard": "^30.0.1",
-    "terser": "^5.46.1",
-    "typescript": "^4.9.5",
-    "vite": "^4.5.14",
-    "vitest": "^0.34.6",
-    "xo": "^0.54.2"
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
+    "terser": "^5.51.4",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "xo": "^5.0.1"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "^6.7.2",
-    "prettier": "^2.8.8",
-    "zzfx": "^1.3.2"
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "prettier": "^3.10.3",
+    "zzfx": "^1.4.0"
   }
 }

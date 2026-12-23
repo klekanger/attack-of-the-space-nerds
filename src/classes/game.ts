@@ -1,11 +1,11 @@
 import { randomBetween } from '../lib/util';
-import { GameMode, type IGame } from '../types';
+import { GameMode, type IEffect, type IGame, type IRect } from '../types';
 import { Background } from './background';
+import { Shockwave, Spark } from './effects';
 import { BigEars, EnemyBomb, ScaryGeek, type Enemy } from './enemy';
 import { InputHandler } from './input-handler';
 import { Particle } from './particle';
 import { Player } from './player';
-import { type Projectile } from './projectile';
 import { SplashScreen } from './splash-screen';
 import { Ui } from './ui';
 
@@ -14,6 +14,14 @@ const SECONDS_BEFORE_IDLE = 20 * 1000;
 const SECONDS_DIE_TRANSITION = 2 * 1000;
 const SECONDS_LEVEL_TRANSITION = 2 * 1000;
 const SECONDS_BEFORE_RESPAWN = 2 * 1000;
+const SECONDS_INVINCIBLE = 2 * 1000;
+const HIT_FLASH_DURATION = 80;
+const PLAYER_HIT_FREEZE = 120;
+const SPARK_COLORS = [
+  'rgb(255 255 255)',
+  'rgb(255 220 120)',
+  'rgb(255 150 60)',
+];
 const INITIAL_GAMESPEED = 0.01;
 const GAMESPEED_INCREASE = 0.002;
 
@@ -29,6 +37,7 @@ export class Game implements IGame {
   enemyWave: Enemy[];
   enemyWaveCounter: number;
   particles: Particle[];
+  effects: IEffect[];
   gameSpeed: number;
   score: number;
   lives: number;
@@ -43,6 +52,10 @@ export class Game implements IGame {
   #modeTimer: { remaining: number; nextMode: GameMode } | undefined;
   // Time until an exploded player is back in the start position. 0 when not waiting.
   #respawnTimer: number;
+  // The game stands still while this is above 0, to give big hits more impact
+  #freezeTimer: number;
+  #shake: { remaining: number; duration: number; magnitude: number };
+  #shakeOffset: { x: number; y: number };
 
   constructor(
     public readonly canvas: HTMLCanvasElement,
@@ -59,6 +72,7 @@ export class Game implements IGame {
     this.enemyWave = [];
     this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
     this.particles = [];
+    this.effects = [];
     this.gameSpeed = INITIAL_GAMESPEED;
     this.score = 0;
     this.lives = 3;
@@ -71,6 +85,9 @@ export class Game implements IGame {
     this.#audioEnabled = true;
     this.#modeTimer = undefined;
     this.#respawnTimer = 0;
+    this.#freezeTimer = 0;
+    this.#shake = { remaining: 0, duration: 1, magnitude: 0 };
+    this.#shakeOffset = { x: 0, y: 0 };
   }
 
   /**
@@ -79,6 +96,14 @@ export class Game implements IGame {
    * @param delta { number } - Time since last frame
    */
   update(delta: number) {
+    this.updateScreenShake(delta);
+
+    // Freeze the game for a moment after a big hit
+    if (this.#freezeTimer > 0) {
+      this.#freezeTimer -= delta;
+      return;
+    }
+
     this.updateTimers(delta);
 
     this.background.update(delta);
@@ -93,8 +118,14 @@ export class Game implements IGame {
       (particle) => !particle.markedForDeletion
     );
 
+    for (const effect of this.effects) {
+      effect.update(delta);
+    }
+
+    this.effects = this.effects.filter((effect) => !effect.markedForDeletion);
+
     // Add enemies to the game and detect collisions
-    if (this.enemyWave.length === 0 && this.#gameMode === 'PLAYING') {
+    if (this.enemyWave.length === 0 && this.#gameMode === GameMode.PLAYING) {
       if (this.enemyWaveCounter > 0) {
         this.addEnemyWave();
         this.enemyWaveCounter--;
@@ -116,7 +147,11 @@ export class Game implements IGame {
     for (const enemy of this.enemyWave) {
       enemy.update(delta);
 
-      if (this.detectCollision(this.player, enemy)) {
+      if (
+        !this.player.isDestroyed &&
+        !this.player.isInvincible &&
+        this.detectCollision(this.player.hitbox, enemy.hitbox)
+      ) {
         this.createParticles(250, enemy); // Player collided with enemy
         this.explodePlayer();
         this.lives--;
@@ -138,6 +173,9 @@ export class Game implements IGame {
             SECONDS_DIE_TRANSITION,
             GameMode.PLAYING
           );
+
+          // Move the player back to the start position after 2 seconds
+          this.#respawnTimer = SECONDS_BEFORE_RESPAWN;
         }
 
         enemy.markedForDeletion = true;
@@ -149,12 +187,18 @@ export class Game implements IGame {
           enemy.playHitSound();
           this.createParticles(enemy.lives * 10, enemy); // Projectile collided with enemy
 
+          this.createSparks(projectile.x, enemy.y + enemy.height * 0.8, 6, 0.4);
+          enemy.hitFlashTimer = HIT_FLASH_DURATION;
+
           this.score += enemy.lives;
           enemy.lives--;
 
           if (enemy.lives < 1) {
             enemy.markedForDeletion = true;
             enemy.playExplosionSound();
+            this.createExplosion(enemy, 1);
+            this.shakeScreen(enemy.killFreeze / 6, 150);
+            this.freeze(enemy.killFreeze);
           }
 
           projectile.markedForDeletion = true;
@@ -181,6 +225,10 @@ export class Game implements IGame {
    * @param context { CanvasRenderingContext2D } - The canvas context
    */
   draw(context: CanvasRenderingContext2D) {
+    // Everything except the score and lives moves when the screen shakes
+    context.save();
+    context.translate(this.#shakeOffset.x, this.#shakeOffset.y);
+
     this.background.layer1.draw(context); // Background stars and galaxies
     context.save();
     context.globalAlpha = 0.4;
@@ -201,6 +249,14 @@ export class Game implements IGame {
     for (const enemy of this.enemyWave) {
       if (enemy.canShoot) enemy.draw(context); // Then the enemies on top of the bombs
     }
+
+    // Sparks and shockwaves glow: their colors are added to what is underneath
+    context.globalCompositeOperation = 'lighter';
+    for (const effect of this.effects) {
+      effect.draw(context);
+    }
+
+    context.restore();
 
     // Draw score, lives, etc.
     this.ui.draw(context);
@@ -237,7 +293,7 @@ export class Game implements IGame {
    * @param particleCount { number } - The number of particles to create
    * @param enemyToBlowUp { Enemy | Player } - The enemy or player to blow up
    */
-  createParticles(particleCount: number, enemyToBlowUp: Enemy | Player) {
+  createParticles(particleCount: number, enemyToBlowUp: IRect) {
     for (let i = 0; i < particleCount; i++) {
       this.particles.push(
         new Particle(
@@ -250,14 +306,14 @@ export class Game implements IGame {
   }
 
   /**
-   * Detects collision between Player or Projectile and Enemy
-   * by checking the bounding boxes of the two objects.
+   * Detects collision between two rectangles, for example a projectile and an enemy,
+   * or the hitboxes of the player and an enemy.
    *
-   * @param rect1 { Player | Projectile } - The player or projectile
-   * @param rect2 { Enemy } - The enemy
+   * @param rect1 { IRect } - The first rectangle
+   * @param rect2 { IRect } - The second rectangle
    * @returns { boolean } - True if collision detected, false otherwise
    */
-  detectCollision(rect1: Player | Projectile, rect2: Enemy): boolean {
+  detectCollision(rect1: IRect, rect2: IRect): boolean {
     return (
       rect1.x < rect2.x + rect2.width &&
       rect1.x + rect1.width > rect2.x &&
@@ -284,7 +340,11 @@ export class Game implements IGame {
 
     this.enemyWave = [];
     this.particles = [];
+    this.effects = [];
     this.player.projectiles = [];
+    this.#freezeTimer = 0;
+    this.#shake.remaining = 0;
+    this.#shakeOffset = { x: 0, y: 0 };
     this.respawnPlayer();
   }
 
@@ -297,7 +357,7 @@ export class Game implements IGame {
   updateTimers(delta: number) {
     if (this.#respawnTimer > 0) {
       this.#respawnTimer -= delta;
-      if (this.#respawnTimer <= 0) this.respawnPlayer();
+      if (this.#respawnTimer <= 0) this.respawnPlayer(true);
     }
 
     if (this.#modeTimer) {
@@ -321,12 +381,104 @@ export class Game implements IGame {
     this.#modeTimer = { remaining: duration, nextMode };
   }
 
-  // Moves the player back to the start position
-  respawnPlayer() {
+  /**
+   * Moves the player back to the start position.
+   *
+   * @param invincible { boolean } - If true, the player can not be hit for the first 2 seconds
+   */
+  respawnPlayer(invincible = false) {
     this.#respawnTimer = 0;
-    this.player.x = this.width / 2 - this.player.width / 2;
-    this.player.y = this.height - this.player.height - 10;
-    this.player.canShoot = true;
+    this.player.reset();
+    if (invincible) this.player.invincibleTimer = SECONDS_INVINCIBLE;
+  }
+
+  /**
+   * Shakes the screen. A shake that is weaker than the current one is ignored.
+   *
+   * @param magnitude { number } - The most the screen moves, in pixels
+   * @param duration { number } - Milliseconds until the screen is still again
+   */
+  shakeScreen(magnitude: number, duration: number) {
+    const current =
+      this.#shake.magnitude * (this.#shake.remaining / this.#shake.duration);
+    if (magnitude <= 0 || duration <= 0 || magnitude < current) return;
+
+    this.#shake = { remaining: duration, duration, magnitude };
+  }
+
+  // The shake gets weaker until it stops
+  updateScreenShake(delta: number) {
+    if (this.#shake.remaining <= 0) return;
+
+    this.#shake.remaining = Math.max(this.#shake.remaining - delta, 0);
+    const strength =
+      this.#shake.magnitude * (this.#shake.remaining / this.#shake.duration);
+    this.#shakeOffset = {
+      x: randomBetween(-strength, strength),
+      y: randomBetween(-strength, strength),
+    };
+  }
+
+  /**
+   * Makes the game stand still for a moment.
+   *
+   * @param duration { number } - Milliseconds to freeze
+   */
+  freeze(duration: number) {
+    this.#freezeTimer = Math.max(this.#freezeTimer, duration);
+  }
+
+  // Pauses the game. Only possible during normal play.
+  pause() {
+    if (this.#gameMode === GameMode.PLAYING) this.gameMode = GameMode.PAUSED;
+  }
+
+  togglePause() {
+    if (this.#gameMode === GameMode.PAUSED) this.gameMode = GameMode.PLAYING;
+    else this.pause();
+  }
+
+  /**
+   * Creates sparks that fly out in all directions from a point.
+   *
+   * @param x { number } - Where the sparks start
+   * @param y { number } - Where the sparks start
+   * @param count { number } - The number of sparks
+   * @param maxSpeed { number } - The speed of the fastest sparks, in pixels per millisecond
+   */
+  createSparks(x: number, y: number, count: number, maxSpeed: number) {
+    for (let i = 0; i < count; i++) {
+      const angle = randomBetween(0, 2 * Math.PI);
+      const speed = randomBetween(maxSpeed * 0.2, maxSpeed);
+
+      this.effects.push(
+        new Spark({
+          x,
+          y,
+          velocityX: Math.cos(angle) * speed,
+          velocityY: Math.sin(angle) * speed,
+          life: randomBetween(250, 600),
+          radius: randomBetween(2, 6),
+          color: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
+          drag: 0.004,
+        })
+      );
+    }
+  }
+
+  /**
+   * Creates an explosion with a shockwave, sparks and debris.
+   *
+   * @param target { IRect } - What to blow up
+   * @param size { number } - 1 is the explosion of a normal enemy
+   */
+  createExplosion(target: IRect, size: number) {
+    const x = target.x + target.width / 2;
+    const y = target.y + target.height / 2;
+
+    this.effects.push(new Shockwave(x, y, 110 * size, 350));
+    this.createSparks(x, y, Math.round(24 * size), 0.5 + 0.2 * size);
+    this.createParticles(Math.round(30 * size), target);
   }
 
   explodeAllEnemies() {
@@ -338,15 +490,14 @@ export class Game implements IGame {
 
   explodePlayer() {
     this.createParticles(250, this.player);
-    this.player.canShoot = false;
+    this.createExplosion(this.player, 2.5);
+    this.shakeScreen(22, 600);
+    this.freeze(PLAYER_HIT_FREEZE);
     if (this.audioEnabled) this.player.sfxPlayerExplosion.play();
 
-    // Move the player off screen
-    this.player.x = -100;
-    this.player.y = -100;
-
-    // Move the player back to the start position after 2 seconds
-    this.#respawnTimer = SECONDS_BEFORE_RESPAWN;
+    // The player is not drawn and can not be hit until it respawns
+    this.player.isDestroyed = true;
+    this.player.canShoot = false;
   }
 
   /**
