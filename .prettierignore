@@ -1,5 +1,4 @@
 node_modules/
 dist/
 .prettierrc.js
-.dependency-cruiser.cjs
 package-lock.json

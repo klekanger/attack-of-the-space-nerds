@@ -1,9 +1,8 @@
-import '@fortawesome/fontawesome-free/css/all.css';
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
 import { introScreenHtml } from './html/intro';
 import { preIntroScreenHtml } from './html/pre-intro';
-import { FA_AUDIO_OFF, FA_AUDIO_ON } from './html/speaker-symbols';
+import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { loadImages } from './lib/assets';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
@@ -54,7 +53,7 @@ window.addEventListener('load', () => {
   startWithAudioBtn.addEventListener('click', () => {
     const audioToggleButton: HTMLElement =
       document.querySelector('#speaker-symbol')!;
-    audioToggleButton.innerHTML = FA_AUDIO_ON;
+    audioToggleButton.innerHTML = SPEAKER_ON;
     game.audioEnabled = true;
     game.gameMode = GameMode.IDLE;
     game.audioEnabled = true;
@@ -70,7 +69,7 @@ window.addEventListener('load', () => {
   startWithNoAudioBtn.addEventListener('click', () => {
     const audioToggleButton: HTMLElement =
       document.querySelector('#speaker-symbol')!;
-    audioToggleButton.innerHTML = FA_AUDIO_OFF;
+    audioToggleButton.innerHTML = SPEAKER_OFF;
     game.audioEnabled = false;
 
     game.gameMode = GameMode.IDLE;

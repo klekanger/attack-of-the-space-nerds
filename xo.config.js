@@ -1,12 +1,7 @@
 /** @type {import('xo').FlatXoConfig} */
 const xoConfig = [
   {
-    ignores: [
-      'vite.config.js',
-      '.dependency-cruiser.cjs',
-      'src/vite-env.d.ts',
-      'src/classes/sfx.ts',
-    ],
+    ignores: ['vite.config.js', 'src/vite-env.d.ts', 'src/classes/sfx.ts'],
   },
   {
     space: true,
