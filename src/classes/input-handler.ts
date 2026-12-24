@@ -50,6 +50,12 @@ export class InputHandler implements IInputHandler {
         return;
       }
 
+      // A second finger on the screen sets off a bomb
+      if (event.touches.length > 1) {
+        this.game.useBomb();
+        return;
+      }
+
       const { x } = this.getMousePosition(event.touches[0], this.canvas);
 
       if (x < this.game.player.x) {
@@ -89,6 +95,8 @@ export class InputHandler implements IInputHandler {
           // Resets game and changes game mode to PLAYING
           this.game.initGame(true);
         }
+      } else if (key === 'b') {
+        if (!event.repeat) this.game.useBomb();
       } else if (GAME_KEYS.has(key)) {
         event.preventDefault(); // Don't scroll the page with space and arrow keys
         if (!this.game.keys.includes(key)) this.game.keys.push(key);

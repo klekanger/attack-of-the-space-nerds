@@ -46,11 +46,17 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Effects.** `Game.createExplosion`, `createSparks`, `shakeScreen` and `freeze` (a short stop of the whole update, for impact) are the building blocks for game feel. Sparks and shockwaves (`src/classes/effects.ts`) live in `Game.effects` and are drawn with additive blending. The engine flame belongs to `Player`.
 
-**Enemies.** Each enemy subclass overrides `move(delta)` for its own movement (helpers in `src/lib/movements.ts`); the base `Enemy` falls straight down, which is what `EnemyBomb` uses. Bombs are themselves `Enemy` objects in `Game.enemyWave`, so they collide with the player, can be shot, and must be gone before the next wave spawns. `canShoot` also decides draw order: enemies with `canShoot = false` are drawn underneath the others. A new enemy type must also be added to `Game.addEnemyWave` to appear.
+**Enemies.** Each enemy subclass overrides `move(delta)` for its own movement (helpers in `src/lib/movements.ts`), and can override `shoot()`, `blocks(projectile)` and `onDestroyed()`. Bombs are themselves `Enemy` objects (`isBomb`) in `Game.enemyWave`, so they collide with the player, can be shot, and must be gone before the next wave spawns. `canShoot` also decides draw order: enemies with `canShoot = false` are drawn underneath the others. A new enemy type must be added to `ENEMY_TYPES` in `game.ts` (with the level it appears from) and its image to `assets.ts`.
+
+**Damage and score.** All damage to enemies goes through `Game.damageEnemy` and `Game.killEnemy`, which handle score (`addScore` applies the combo multiplier), effects, combo, splitting and power-up drops. The high score is kept in `localStorage` (`src/lib/high-score.ts`).
+
+**Power-ups.** `PowerUp` objects in `Game.powerUps` are drawn in code, not from images. `Game.collectPowerUp` applies them: a timed weapon (`Player.setWeapon`), a shield that takes one hit, or a bomb (`Game.useBomb`, B key or a second finger). A piercing projectile (the laser) hits each enemy once and ignores enemy shields.
 
 **Timing.** `delta` is milliseconds since the last frame, capped at 50 in `main.ts`. Scale all movement, animation and timers by it, so the game runs the same on every screen refresh rate.
 
 **Images.** All images are created once in `src/lib/assets.ts` and shared; the game loop starts when they have loaded. Add new artwork there instead of calling `new Image()` in a class.
+
+**Debugging.** In development the game is available as `game` in the browser console, for example `game.level = 4` or `game.player.setWeapon('laser')`.
 
 **Coordinates.** The canvas is a fixed 960x1600 and is scaled by CSS. Convert pointer positions with `InputHandler.getMousePosition`. Touch input works by writing the equivalent key names to `game.keys`. Resizing the window during play is a known problem.
 

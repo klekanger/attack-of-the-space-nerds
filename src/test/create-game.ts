@@ -10,6 +10,8 @@ export function createTestGame(): Game {
   canvas.width = 960;
   canvas.height = 1600;
 
+  localStorage.clear();
+
   const game = new Game(canvas, undefined);
   game.initGame(true);
   game.gameMode = GameMode.PLAYING;

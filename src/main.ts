@@ -24,6 +24,9 @@ window.addEventListener('load', () => {
   // Start on the pre-intro-screen so that the user can interact with the page to be able to start the music
   game.gameMode = GameMode.INTRO;
 
+  // Makes it possible to inspect and change the game from the browser console during development
+  if (import.meta.env.DEV) Object.assign(globalThis, { game });
+
   // Show the pre-intro screen with audio/no audio buttons
   const introPlaceholder: HTMLElement = document.querySelector('#intro')!;
   introPlaceholder.innerHTML = preIntroScreenHtml;

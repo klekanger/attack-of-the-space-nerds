@@ -1,8 +1,9 @@
+import { WEAPON_DURATION } from '../constants';
 import { images } from '../lib/assets';
 import { approach, randomBetween } from '../lib/util';
-import type { IGame, IPlayer, IRect } from '../types';
+import type { IGame, IPlayer, IRect, WeaponType } from '../types';
 import { Spark } from './effects';
-import { PlayerProjectile } from './projectile';
+import { LaserProjectile, PlayerProjectile } from './projectile';
 import { PlayerExplosion, Shoot } from './sfx';
 
 // Speeds are in pixels per millisecond, acceleration in pixels per millisecond squared
@@ -19,6 +20,11 @@ const HITBOX_INSET_X = 0.22;
 const HITBOX_INSET_Y = 0.2;
 const ENGINE_SPARK_INTERVAL = 20;
 const BLINK_INTERVAL = 100;
+// The size of the shield image
+const SHIELD_WIDTH = 151;
+const SHIELD_HEIGHT = 118;
+// The sideways speeds of the projectiles of the spread shot
+const SPREAD_VELOCITIES = [-0.2, 0, 0.2];
 
 export class Player implements IPlayer {
   width: number;
@@ -39,6 +45,9 @@ export class Player implements IPlayer {
   canShoot: boolean;
   isDestroyed: boolean;
   invincibleTimer: number;
+  weapon: WeaponType;
+  weaponTimer: number;
+  hasShield: boolean;
   shotsPerSecond: number;
   sfxShoot: Shoot;
   sfxPlayerExplosion: PlayerExplosion;
@@ -62,6 +71,9 @@ export class Player implements IPlayer {
     this.canShoot = true;
     this.isDestroyed = false;
     this.invincibleTimer = 0;
+    this.weapon = 'single';
+    this.weaponTimer = 0;
+    this.hasShield = false;
     this.shotsPerSecond = 5;
     this.sfxShoot = new Shoot();
     this.sfxPlayerExplosion = new PlayerExplosion();
@@ -82,7 +94,18 @@ export class Player implements IPlayer {
     this.canShoot = true;
     this.isDestroyed = false;
     this.invincibleTimer = 0;
+    this.weapon = 'single';
+    this.weaponTimer = 0;
+    this.hasShield = false;
     this.engineTrail = [];
+  }
+
+  /**
+   * Gives the player a better weapon for a limited time.
+   */
+  setWeapon(weapon: WeaponType) {
+    this.weapon = weapon;
+    this.weaponTimer = WEAPON_DURATION;
   }
 
   /**
@@ -113,6 +136,11 @@ export class Player implements IPlayer {
 
     if (this.invincibleTimer > 0) {
       this.invincibleTimer = Math.max(this.invincibleTimer - delta, 0);
+    }
+
+    if (this.weaponTimer > 0) {
+      this.weaponTimer -= delta;
+      if (this.weaponTimer <= 0) this.weapon = 'single';
     }
 
     this.move(delta);
@@ -235,15 +263,36 @@ export class Player implements IPlayer {
 
     // Draws the player ship to the canvas
     context.drawImage(this.imageToDraw, this.x + this.xOffset, this.y);
+
+    if (this.hasShield) {
+      context.globalAlpha *= 0.8;
+      context.drawImage(
+        images.shield,
+        this.x + (this.width - SHIELD_WIDTH) / 2,
+        this.y + (this.height - SHIELD_HEIGHT) / 2
+      );
+    }
+
     context.restore();
   }
 
   shoot() {
     if (!this.canShoot || this.isDestroyed) return;
 
-    this.projectiles.push(
-      new PlayerProjectile(this.game, this.x - 5 + this.width / 2, this.y)
-    );
+    const x = this.x - 5 + this.width / 2;
+
+    if (this.weapon === 'laser') {
+      this.projectiles.push(new LaserProjectile(this.game, x, this.y - 60));
+    } else if (this.weapon === 'spread') {
+      for (const velocityX of SPREAD_VELOCITIES) {
+        this.projectiles.push(
+          new PlayerProjectile(this.game, x, this.y, velocityX)
+        );
+      }
+    } else {
+      this.projectiles.push(new PlayerProjectile(this.game, x, this.y));
+    }
+
     if (this.game.audioEnabled) this.sfxShoot.play();
   }
 

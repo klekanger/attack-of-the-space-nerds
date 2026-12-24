@@ -8,6 +8,18 @@ export enum GameMode {
   GAMEOVER = 'GAMEOVER',
 }
 
+export type WeaponType = 'single' | 'spread' | 'laser';
+export type PowerUpType = 'spread' | 'laser' | 'shield' | 'bomb';
+
+export type IPowerUp = IRect & {
+  type: PowerUpType;
+  age: number;
+  markedForDeletion: boolean;
+
+  update(delta: number): void;
+  draw(context: CanvasRenderingContext2D): void;
+};
+
 // A rectangle, used for collision detection
 export type IRect = {
   x: number;
@@ -102,21 +114,29 @@ export type IPlayer = {
   invincibleTimer: number;
   readonly isInvincible: boolean;
   readonly hitbox: IRect;
+  weapon: WeaponType;
+  weaponTimer: number;
+  hasShield: boolean;
   shotsPerSecond: number;
   sfxShoot: IShoot;
   sfxPlayerExplosion: IPlayerExplosion;
 
   reset(): void;
+  setWeapon(weapon: WeaponType): void;
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
   shoot(): void;
 };
 
 export type IProjectile = {
+  x: number;
   y: number;
   width: number;
   height: number;
   speed: number;
+  velocityX: number;
+  damage: number;
+  piercing: boolean;
   direction: 'up' | 'down';
   selectDirection: Record<string, number>;
   markedForDeletion: boolean;
@@ -124,6 +144,8 @@ export type IProjectile = {
 
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
+  hasHit(target: unknown): boolean;
+  registerHit(target: unknown): void;
 };
 
 export type IParticle = {
@@ -190,6 +212,13 @@ export type IGame = {
   enemyWaveCounter: number;
   particles: IParticle[];
   effects: IEffect[];
+  powerUps: IPowerUp[];
+  bombs: number;
+  combo: number;
+  comboTimer: number;
+  readonly multiplier: number;
+  highScore: number;
+  isNewHighScore: boolean;
   gameSpeed: number;
   score: number;
   lives: number;
@@ -209,6 +238,11 @@ export type IGame = {
   detectCollision(rect1: IRect, rect2: IRect): boolean;
   shakeScreen(magnitude: number, duration: number): void;
   freeze(duration: number): void;
+  addScore(points: number): void;
+  damageEnemy(enemy: IEnemy, damage: number): void;
+  killEnemy(enemy: IEnemy): void;
+  collectPowerUp(powerUp: IPowerUp): void;
+  useBomb(): void;
   pause(): void;
   togglePause(): void;
   initGame(fullReset: boolean): void;
@@ -244,10 +278,15 @@ export type IEnemy = {
   hitFlashTimer: number;
   killFreeze: number;
   readonly hitbox: IRect;
+  isBomb: boolean;
+  dropsPowerUp: boolean;
   direction?: number;
 
   update(delta: number): void;
   move(delta: number): void;
+  shoot(): void;
+  blocks(projectile: IProjectile): boolean;
+  onDestroyed(): void;
   draw(context: CanvasRenderingContext2D): void;
   playHitSound(): void;
   playExplosionSound(): void;
