@@ -1,0 +1,65 @@
+-- Power-ups: a capsule with a picture of what the player gets.
+-- Frames: normal, and one where the capsule lights up.
+
+local function capsule(color, light, icon)
+  local frames = {}
+  for frame = 1, 2 do
+    local c = P.canvas(14, 14)
+    c:rect(1, 0, 12, 14, color):rect(0, 1, 14, 12, color)
+    c:rect(1, 1, 12, 12, '0'):rect(2, 2, 10, 10, frame == 2 and '2' or '1')
+    c:set(1, 1, color):set(12, 1, color):set(1, 12, color):set(12, 12, color)
+    c:rect(2, 0, 4, 1, light):rect(0, 2, 1, 3, light)
+    c:draw(3, 3, icon)
+    if frame == 2 then c = c:recolored(color .. light) end
+    frames[frame] = c
+  end
+  return frames
+end
+
+-- Three shots that spread out
+P.save('power-up-spread', capsule('g', 'i', {
+  'h..hh..h',
+  'h..hh..h',
+  '.h.hh.h.',
+  '.h.hh.h.',
+  '..hhhh..',
+  '..hhhh..',
+  '...gg...',
+  '...gg...',
+}), 0.3)
+
+-- A long beam
+P.save('power-up-laser', capsule('l', 'm', {
+  '...mm...',
+  '..lWWl..',
+  '..lWWl..',
+  '..lWWl..',
+  '..lWWl..',
+  '..lWWl..',
+  '..kmmk..',
+  '...kk...',
+}), 0.3)
+
+-- A shield
+P.save('power-up-shield', capsule('4', '6', {
+  '55555555',
+  '56655554',
+  '56555554',
+  '55555544',
+  '55555544',
+  '.555544.',
+  '..5544..',
+  '...44...',
+}), 0.3)
+
+-- A bomb with a burning fuse
+P.save('power-up-bomb', capsule('o', 'z', {
+  '.....z.y',
+  '....v.o.',
+  '..aav...',
+  '.abbaa..',
+  'abWbaaa.',
+  'abbaaaa.',
+  '.aaaaa..',
+  '..aaa...',
+}), 0.3)

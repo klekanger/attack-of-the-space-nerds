@@ -1,4 +1,5 @@
 import type { LevelEntry, WorldDefinition } from '../levels/types';
+import type { Sprite } from '../lib/assets';
 
 export enum GameMode {
   INTRO = 'INTRO',
@@ -49,7 +50,6 @@ export type IBackground = {
   layer1: ILayer;
   layer2: ILayer;
   layers: ILayer[];
-  tint: string | undefined;
 
   setTheme(world: WorldDefinition): void;
   update(delta: number): void;
@@ -78,12 +78,8 @@ export type ILevelRunner = {
 };
 
 export type ILayer = {
-  width: number;
-  height: number;
-  x: number;
   y: number;
-  mirrored: boolean;
-  image: HTMLImageElement;
+  sprite: Sprite;
   speed: number;
 
   update(delta: number): void;
@@ -94,9 +90,6 @@ export type ISplashScreen = {
   context: CanvasRenderingContext2D | undefined;
   width: number;
   height: number;
-  zoom: number;
-  zoomDirection: number;
-  splashImage: HTMLImageElement;
   backgroundColor: string;
   textColor1: string;
   textColor2: string;
@@ -125,15 +118,13 @@ export type ISplashScreen = {
 export type IPlayer = {
   width: number;
   height: number;
-  xOffset: number;
+  frame: number;
   x: number;
   y: number;
   speedX: number;
   speedY: number;
   maxSpeed: number;
   maxSpeedY: number;
-  playerImages: HTMLImageElement[];
-  imageToDraw: HTMLImageElement;
   projectiles: Array<Required<IProjectile>>;
   shootTimer: number;
   canShoot: boolean;
@@ -167,7 +158,6 @@ export type IProjectile = {
   direction: 'up' | 'down';
   selectDirection: Record<string, number>;
   markedForDeletion: boolean;
-  image: HTMLImageElement;
 
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
@@ -215,7 +205,6 @@ export type IUi = {
   fontSize: number;
   fontFamily: string;
   textColor: string;
-  playerImage: HTMLImageElement;
 
   draw(context: CanvasRenderingContext2D): void;
 };
@@ -285,17 +274,15 @@ export type IGame = {
 
 export type IEnemy = {
   markedForDeletion: boolean;
-  image: HTMLImageElement;
+  sprite: Sprite;
   x: number;
   xStart: number;
   y: number;
   width: number;
   height: number;
   frame: number;
-  maxFrame: number;
   speed: number;
   verticalSpeed: number;
-  multisprite: boolean;
   lives: number;
   sfxHit: IHit;
   sfxExplosion: IExplosion1;
@@ -303,7 +290,6 @@ export type IEnemy = {
   shootTimer: number;
   shootInterval: number;
   animationTimer: number;
-  animationInterval: number;
   hitFlashTimer: number;
   killFreeze: number;
   readonly hitbox: IRect;

@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
+
+# Aseprite files written by `npm run art`
+art/aseprite

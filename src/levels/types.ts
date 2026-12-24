@@ -41,13 +41,11 @@ export type LevelDefinition = {
   boss?: BossName;
 };
 
-export type BackgroundName = 'galaxy' | 'deepSpace';
+export type BackgroundName = 'geekBelt' | 'nerdNebula' | 'mothership';
 
 export type WorldDefinition = {
   name: string;
   background: BackgroundName;
-  // A color that is laid over the background, to give the world its own look
-  tint?: string;
   // How fast the background scrolls. 1 is normal.
   scrollSpeed: number;
   levels: LevelDefinition[];

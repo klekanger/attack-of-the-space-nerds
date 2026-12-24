@@ -11,7 +11,8 @@
     "format": "prettier --write src \"*.{js,cjs,json,md,html}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "tsc && npm run lint && npm test"
+    "check": "tsc && npm run lint && npm test",
+    "art": "art/build.sh"
   },
   "devDependencies": {
     "dependency-cruiser": "^18.9.1",

@@ -13,7 +13,7 @@ import { LaserProjectile, PlayerProjectile } from './projectile';
 const TEST_WORLDS: WorldDefinition[] = [
   {
     name: 'Test world',
-    background: 'galaxy',
+    background: 'geekBelt',
     scrollSpeed: 1,
     levels: [
       {

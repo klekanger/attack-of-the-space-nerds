@@ -1,5 +1,5 @@
 import { WEAPON_DURATION } from '../constants';
-import { images } from '../lib/assets';
+import { drawSprite, sprites } from '../lib/assets';
 import { approach, clamp, randomBetween } from '../lib/util';
 import type { IGame, IPlayer, IRect, WeaponType } from '../types';
 import { Spark } from './effects';
@@ -20,24 +20,20 @@ const HITBOX_INSET_X = 0.22;
 const HITBOX_INSET_Y = 0.2;
 const ENGINE_SPARK_INTERVAL = 20;
 const BLINK_INTERVAL = 100;
-// The size of the shield image
-const SHIELD_WIDTH = 151;
-const SHIELD_HEIGHT = 118;
 // The sideways speeds of the projectiles of the spread shot
 const SPREAD_VELOCITIES = [-0.2, 0, 0.2];
 
 export class Player implements IPlayer {
   width: number;
   height: number;
-  xOffset: number;
+  // Which picture of the ship to draw: 0 turns left, 1 flies straight, 2 turns right
+  frame: number;
   x: number;
   y: number;
   speedX: number;
   speedY: number;
   maxSpeed: number;
   maxSpeedY: number;
-  playerImages: HTMLImageElement[];
-  imageToDraw: HTMLImageElement;
   projectiles: PlayerProjectile[];
   engineTrail: Spark[];
   engineTimer: number;
@@ -53,17 +49,15 @@ export class Player implements IPlayer {
   sfxPlayerExplosion: PlayerExplosion;
 
   constructor(protected readonly game: IGame) {
-    this.width = 99;
-    this.height = 75;
-    this.xOffset = 0;
+    this.width = sprites.player.width;
+    this.height = sprites.player.height;
+    this.frame = 1;
     this.x = 0;
     this.y = 0;
     this.speedX = 0;
     this.speedY = 0;
     this.maxSpeed = MAX_SPEED_X;
     this.maxSpeedY = MAX_SPEED_Y;
-    this.playerImages = [images.playerLeft, images.player, images.playerRight];
-    this.imageToDraw = this.playerImages[1];
     this.projectiles = [];
     this.engineTrail = [];
     this.engineTimer = 0;
@@ -89,8 +83,7 @@ export class Player implements IPlayer {
     this.y = this.game.height - this.height - BOTTOM_MARGIN;
     this.speedX = 0;
     this.speedY = 0;
-    this.xOffset = 0;
-    this.imageToDraw = this.playerImages[1];
+    this.frame = 1;
     this.canShoot = true;
     this.isDestroyed = false;
     this.invincibleTimer = 0;
@@ -187,9 +180,7 @@ export class Player implements IPlayer {
     this.x += this.speedX * delta;
     this.y += this.speedY * delta;
 
-    // The images of the ship turning are narrower, so they are moved a bit to stay centered
-    this.imageToDraw = this.playerImages[directionX + 1];
-    this.xOffset = directionX === 0 ? 0 : 4.5;
+    this.frame = directionX + 1;
 
     // Stop at the boundaries
     const minX = EDGE_MARGIN;
@@ -262,14 +253,15 @@ export class Player implements IPlayer {
     context.globalCompositeOperation = 'source-over';
 
     // Draws the player ship to the canvas
-    context.drawImage(this.imageToDraw, this.x + this.xOffset, this.y);
+    drawSprite(context, sprites.player, this.x, this.y, this.frame);
 
     if (this.hasShield) {
       context.globalAlpha *= 0.8;
-      context.drawImage(
-        images.shield,
-        this.x + (this.width - SHIELD_WIDTH) / 2,
-        this.y + (this.height - SHIELD_HEIGHT) / 2
+      drawSprite(
+        context,
+        sprites.shield,
+        this.x + (this.width - sprites.shield.width) / 2,
+        this.y + (this.height - sprites.shield.height) / 2
       );
     }
 
@@ -279,7 +271,7 @@ export class Player implements IPlayer {
   shoot() {
     if (!this.canShoot || this.isDestroyed) return;
 
-    const x = this.x - 5 + this.width / 2;
+    const x = this.x + (this.width - sprites.playerShot.width) / 2;
 
     if (this.weapon === 'laser') {
       this.projectiles.push(new LaserProjectile(this.game, x, this.y - 60));

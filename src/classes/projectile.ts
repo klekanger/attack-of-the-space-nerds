@@ -1,4 +1,4 @@
-import { images } from '../lib/assets';
+import { drawSprite, sprites } from '../lib/assets';
 import type { IGame, IProjectile } from '../types';
 
 export class Projectile implements IProjectile {
@@ -11,7 +11,6 @@ export class Projectile implements IProjectile {
   direction!: 'up' | 'down';
   selectDirection: Record<string, number>;
   markedForDeletion: boolean;
-  image!: HTMLImageElement;
   // What a piercing projectile has hit already, so that it only hits each target once
   readonly #hitTargets: Set<unknown>;
 
@@ -51,7 +50,7 @@ export class Projectile implements IProjectile {
   }
 
   draw(context: CanvasRenderingContext2D) {
-    context.drawImage(this.image, this.x, this.y);
+    drawSprite(context, sprites.playerShot, this.x, this.y);
   }
 
   hasHit(target: unknown): boolean {
@@ -69,7 +68,7 @@ export class PlayerProjectile extends Projectile {
     super(game, x, y);
     this.direction = 'up';
     this.velocityX = velocityX;
-    this.image = images.playerProjectile;
+    this.width = sprites.playerShot.width;
   }
 }
 

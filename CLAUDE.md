@@ -13,6 +13,7 @@ Use npm.
 - `npm run check`: type check, lint and tests; run it before finishing a change
 - `npm test`: Vitest, run once (`npm run test:watch` to watch)
 - `npx vitest run src/classes/game.test.ts`: one test file; add `-t "name"` for one test
+- `npm run art`: draws all the artwork again with Aseprite (see Artwork)
 - `npm run lint`: XO, then a Prettier format check. `npm run format` fixes formatting. XO rules and ignored files are in `xo.config.js`.
 
 TypeScript stays on version 6 until XO supports version 7.
@@ -46,7 +47,7 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Effects.** `Game.createExplosion`, `createSparks`, `shakeScreen` and `freeze` (a short stop of the whole update, for impact) are the building blocks for game feel. Sparks and shockwaves (`src/classes/effects.ts`) live in `Game.effects` and are drawn with additive blending. The engine flame belongs to `Player`.
 
-**Levels.** The levels are data in `src/levels/worlds.ts` (types in `src/levels/types.ts`): worlds contain levels, levels contain waves, and a wave is a list of enemy groups with a formation (`src/lib/formations.ts`) and an arrival time. `LevelRunner` (`src/classes/level-runner.ts`) plays them: a wave starts when `Game.enemyWave` is empty and ends when all its groups have arrived and it is empty again; after the last wave comes the level's boss, if it has one, and then `Game.completeLevel`. Losing a life restarts the current wave. `game.level` is the level number across all worlds, and `game.difficulty` (from the level data) is what enemies scale their speed with. A world also sets the background image, tint and scroll speed.
+**Levels.** The levels are data in `src/levels/worlds.ts` (types in `src/levels/types.ts`): worlds contain levels, levels contain waves, and a wave is a list of enemy groups with a formation (`src/lib/formations.ts`) and an arrival time. `LevelRunner` (`src/classes/level-runner.ts`) plays them: a wave starts when `Game.enemyWave` is empty and ends when all its groups have arrived and it is empty again; after the last wave comes the level's boss, if it has one, and then `Game.completeLevel`. Losing a life restarts the current wave. `game.level` is the level number across all worlds, and `game.difficulty` (from the level data) is what enemies scale their speed with. A world also sets the background picture and scroll speed.
 
 **Bosses.** A boss (`src/classes/boss.ts`) is an `Enemy` with `isBoss`, so damage and collisions work as for other enemies, but it is not removed when the player crashes into it or dies. It can not be damaged while it flies in, and it reaches phase 2 and 3 at two thirds and one third of its lives. Subclasses implement `movePattern` and `attack`, using the `every`, `fire`, `fireAtPlayer`, `fireRing` and `fireWall` helpers.
 
@@ -58,7 +59,9 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Timing.** `delta` is milliseconds since the last frame, capped at 50 in `main.ts`. Scale all movement, animation and timers by it, so the game runs the same on every screen refresh rate.
 
-**Images.** All images are created once in `src/lib/assets.ts` and shared; the game loop starts when they have loaded. Add new artwork there instead of calling `new Image()` in a class.
+**Artwork.** All artwork is pixel art that is drawn by Lua scripts, run through Aseprite: `art/sprites/*.lua` draw the pictures with the helpers in `art/lib/pixel.lua` (text maps with one palette character per pixel, shapes, shaded balls, outlines), and `npm run art` writes PNG sprite sheets and `sprites.json` (sizes, frame counts, frame times) to `src/artwork/pixel/`. Change a picture by editing its script and running `npm run art`, not by editing the PNG. Everything uses the one palette in `pixel.lua`. The Aseprite program is found through the `ASEPRITE` environment variable, or in `~/Development/aseprite/build/bin/`. `art/aseprite/` gets a copy of each picture as an Aseprite file to look at; it is not in git. To see what a picture looks like, run `PREVIEW=/some/file.png NAMES=player,diver SCALE=8 art/build.sh`.
+
+**Sprites.** `src/lib/assets.ts` makes one shared `Sprite` for each entry in `sprites.json` (`sprites.scaryGeek` is `scary-geek.png`); the game loop starts when they have loaded. One pixel of artwork is `PIXEL_SCALE` (4) canvas pixels, so the 960x1600 canvas is a 240x400 grid. Draw with `drawSprite`, which enlarges the frame and rounds the position; image smoothing is turned off on the canvas in `main.ts`. An entity gets its size from its sprite (`Enemy.setSprite`), so do not write sizes in the classes.
 
 **Debugging.** In development the game is available as `game` in the browser console, for example `game.startLevel(8)` (the levels are numbered from 1 across all worlds), `game.levelRunner.skipWaves()` to go straight to the boss, or `game.player.setWeapon('laser')`.
 

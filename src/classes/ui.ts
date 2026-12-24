@@ -1,18 +1,16 @@
 import { COMBO_WINDOW, WEAPON_DURATION } from '../constants';
-import { images } from '../lib/assets';
+import { drawSprite, sprites } from '../lib/assets';
 import { GameMode, type IGame, type IUi } from '../types';
 
 export class Ui implements IUi {
   fontSize: number;
   fontFamily: string;
   textColor: string;
-  playerImage: HTMLImageElement;
 
   constructor(private readonly game: IGame) {
     this.fontSize = 25;
     this.fontFamily = 'Press Start 2P';
     this.textColor = 'rgba(215 225 230 / 1)';
-    this.playerImage = images.player;
   }
 
   /**
@@ -33,13 +31,7 @@ export class Ui implements IUi {
 
     // Draw miniatures of player ship on canvas, representing lives left
     for (let i = 0; i < this.game.lives; i++) {
-      context.drawImage(
-        this.playerImage,
-        this.game.width - i * 50 - 70,
-        30,
-        30,
-        30
-      );
+      drawSprite(context, sprites.life, this.game.width - i * 52 - 64, 16);
     }
 
     this.drawHighScore(context);

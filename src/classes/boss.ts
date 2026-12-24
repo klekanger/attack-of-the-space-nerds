@@ -1,4 +1,4 @@
-import { images } from '../lib/assets';
+import { sprites, type Sprite } from '../lib/assets';
 import { approach, clamp, randomBetween } from '../lib/util';
 import type { IBoss, IGame, IProjectile } from '../types';
 import {
@@ -19,11 +19,7 @@ const WALL_SPACING = 80;
 type BossOptions = {
   name: string;
   lives: number;
-  image: HTMLImageElement;
-  frameWidth: number;
-  frameHeight: number;
-  frames: number;
-  scale: number;
+  sprite: Sprite;
   homeY: number;
 };
 
@@ -36,14 +32,11 @@ export abstract class Boss extends Enemy implements IBoss {
   name: string;
   lives: number;
   maxLives: number;
-  image: HTMLImageElement;
   phase: number;
   isEntering: boolean;
   homeY: number;
   // Milliseconds since the boss was in place and started to fight
   time: number;
-  frameWidth: number;
-  frameHeight: number;
   #timers: Record<string, number>;
 
   constructor(game: IGame, options: BossOptions) {
@@ -51,14 +44,7 @@ export abstract class Boss extends Enemy implements IBoss {
     this.name = options.name;
     this.lives = options.lives;
     this.maxLives = options.lives;
-    this.image = options.image;
-    this.frameWidth = options.frameWidth;
-    this.frameHeight = options.frameHeight;
-    this.maxFrame = options.frames;
-    this.frame = 0;
-    this.multisprite = true;
-    this.width = options.frameWidth * options.scale;
-    this.height = options.frameHeight * options.scale;
+    this.setSprite(options.sprite);
     this.homeY = options.homeY;
     this.x = (this.game.width - this.width) / 2;
     this.y = -this.height;
@@ -152,20 +138,6 @@ export abstract class Boss extends Enemy implements IBoss {
   // A boss can not be damaged while it flies in
   get invulnerable(): boolean {
     return this.isEntering;
-  }
-
-  drawImage(context: CanvasRenderingContext2D) {
-    context.drawImage(
-      this.image,
-      this.frame * this.frameWidth,
-      0,
-      this.frameWidth,
-      this.frameHeight,
-      this.x,
-      this.y,
-      this.width,
-      this.height
-    );
   }
 
   /**
@@ -265,11 +237,7 @@ export class MegaGeek extends Boss {
     super(game, {
       name: 'Mega Geek',
       lives: 60,
-      image: images.scaryGeek,
-      frameWidth: 68,
-      frameHeight: 100,
-      frames: 23,
-      scale: 3,
+      sprite: sprites.megaGeek,
       homeY: 190,
     });
     this.chargeState = 'none';
@@ -343,11 +311,7 @@ export class LordBigEars extends Boss {
     super(game, {
       name: 'Lord Big Ears',
       lives: 90,
-      image: images.bigEars,
-      frameWidth: 68,
-      frameHeight: 120,
-      frames: 23,
-      scale: 3,
+      sprite: sprites.lordBigEars,
       homeY: 170,
     });
     this.spiralAngle = 0;
@@ -398,11 +362,7 @@ export class CaptainCool extends Boss {
     super(game, {
       name: 'Captain Cool',
       lives: 120,
-      image: images.coolNerd,
-      frameWidth: 68,
-      frameHeight: 100,
-      frames: 6,
-      scale: 3,
+      sprite: sprites.captainCool,
       homeY: 190,
     });
     this.shieldTimer = 0;

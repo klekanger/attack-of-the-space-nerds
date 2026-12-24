@@ -1,16 +1,18 @@
+import { PIXEL_SCALE } from '../constants';
+import { drawSprite, sprites, type Sprite } from '../lib/assets';
 import { clamp } from '../lib/util';
 import type { IGame, IPowerUp, PowerUpType } from '../types';
 
 const FALL_SPEED = 0.12;
-const SIZE = 52;
 
-// How each type of power-up looks: the color of the ring, and the letter inside it
-const STYLES: Record<PowerUpType, { color: string; letter: string }> = {
-  spread: { color: 'rgb(120 255 120)', letter: 'S' },
-  laser: { color: 'rgb(90 200 255)', letter: 'L' },
-  shield: { color: 'rgb(170 150 255)', letter: 'O' },
-  bomb: { color: 'rgb(255 160 60)', letter: 'B' },
+// How each type of power-up looks
+const SPRITES: Record<PowerUpType, Sprite> = {
+  spread: sprites.powerUpSpread,
+  laser: sprites.powerUpLaser,
+  shield: sprites.powerUpShield,
+  bomb: sprites.powerUpBomb,
 };
+const SIZE = sprites.powerUpSpread.width;
 
 /**
  * Something good that falls down the screen after an enemy is killed.
@@ -54,31 +56,11 @@ export class PowerUp implements IPowerUp {
   }
 
   draw(context: CanvasRenderingContext2D) {
-    const { color, letter } = STYLES[this.type];
-    const centerX = this.x + this.width / 2;
-    const centerY = this.y + this.height / 2;
-    const pulse = 1 + Math.sin(this.age / 150) * 0.08;
-    const radius = (this.width / 2) * pulse;
+    const sprite = SPRITES[this.type];
+    // The capsule lights up now and then, and bobs from side to side
+    const frame = Math.floor(this.age / sprite.frameDuration) % sprite.frames;
+    const sway = Math.sin(this.age / 300) * PIXEL_SCALE;
 
-    context.save();
-
-    context.shadowColor = color;
-    context.shadowBlur = 25;
-    context.fillStyle = 'rgb(10 10 20 / 85%)';
-    context.strokeStyle = color;
-    context.lineWidth = 5;
-    context.beginPath();
-    context.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-    context.fill();
-    context.stroke();
-
-    context.shadowBlur = 0;
-    context.fillStyle = color;
-    context.font = "24px 'Press Start 2P'";
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(letter, centerX + 2, centerY + 2);
-
-    context.restore();
+    drawSprite(context, sprite, this.x + sway, this.y, frame);
   }
 }

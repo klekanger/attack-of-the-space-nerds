@@ -1,13 +1,10 @@
-import { images } from '../lib/assets';
+import { drawSprite, sprites } from '../lib/assets';
 import { type IGame, type ISplashScreen } from '../types';
 
 export class SplashScreen implements ISplashScreen {
   context: CanvasRenderingContext2D | undefined;
   width: number;
   height: number;
-  zoom: number;
-  zoomDirection: number;
-  splashImage: HTMLImageElement;
   backgroundColor: string;
   textColor1: string;
   textColor2: string;
@@ -33,9 +30,6 @@ export class SplashScreen implements ISplashScreen {
     this.context = game.context;
     this.width = game.width;
     this.height = game.height;
-    this.zoom = 1.1;
-    this.zoomDirection = 0.00001;
-    this.splashImage = images.splash;
     this.backgroundColor = 'rgba(0 0 0 / 0.7)';
     this.textColor1 = 'rgba(215 225 230 / 1)';
     this.textColor2 = 'rgba(95 131 127 / 1)';
@@ -59,18 +53,7 @@ export class SplashScreen implements ISplashScreen {
   }
 
   update(delta: number) {
-    this.zoom += this.zoomDirection * delta;
-
-    if (this.zoom >= 1.5 || this.zoom <= 1) {
-      this.zoomDirection *= -1;
-    }
-
-    // Double check that this.zoom is between 1 and 1.5
-    if (this.zoom > 1.5) {
-      this.zoom = 1.5;
-    } else if (this.zoom < 1) {
-      this.zoom = 1;
-    }
+    this.game.background.update(delta);
 
     this.mouseX = this.game.inputHandler.mouseX;
     this.mouseY = this.game.inputHandler.mouseY;
@@ -97,14 +80,9 @@ export class SplashScreen implements ISplashScreen {
     context.clearRect(0, 0, this.width, this.height);
     context.font = this.font;
 
-    // Draw the splash image
-    context.drawImage(
-      this.splashImage,
-      this.width / 2 - (this.width * this.zoom) / 2,
-      this.height / 2 - (this.height * this.zoom) / 2,
-      this.width * this.zoom,
-      this.height * this.zoom
-    );
+    // Space scrolls by behind the nerds
+    this.game.background.draw(context);
+    drawSprite(context, sprites.splash, 0, 0);
 
     context.restore();
   }

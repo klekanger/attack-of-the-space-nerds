@@ -1,4 +1,4 @@
-import { images } from '../lib/assets';
+import { drawSprite, sprites, type Sprite } from '../lib/assets';
 import {
   calculateSineWave,
   chaseMovement,
@@ -13,15 +13,13 @@ import {
 import type { IEnemy, IGame, IProjectile, IRect } from '../types';
 import { Explosion1, Hit } from './sfx';
 
-// Milliseconds between each sprite animation frame
-const ANIMATION_INTERVAL = 1000 / 12;
 // The hitbox for crashing into the player is smaller than the enemy image
 const HITBOX_INSET = 0.15;
 // Enemies this far outside the left or right edge are removed
 const OFFSCREEN_MARGIN = 200;
 // The size of the bombs that the enemies shoot
-export const BOMB_WIDTH = 56;
-export const BOMB_HEIGHT = 54;
+export const BOMB_WIDTH = sprites.enemyBomb.width;
+export const BOMB_HEIGHT = sprites.enemyBomb.height;
 
 /**
  * Draws a glowing shield around an enemy. It blinks just before it goes off.
@@ -63,17 +61,15 @@ export function drawShieldBubble(
 // **************************************
 export class Enemy implements IEnemy {
   markedForDeletion: boolean;
-  image!: HTMLImageElement;
+  sprite!: Sprite;
   x: number;
   xStart: number;
   y: number;
-  width: number;
-  height: number;
+  width!: number;
+  height!: number;
   frame!: number;
-  maxFrame!: number;
   speed!: number;
   verticalSpeed!: number;
-  multisprite!: boolean;
   lives!: number;
   sfxHit: Hit;
   sfxExplosion: Explosion1;
@@ -81,7 +77,6 @@ export class Enemy implements IEnemy {
   shootTimer: number;
   shootInterval: number;
   animationTimer: number;
-  animationInterval: number;
   hitFlashTimer: number;
   killFreeze: number;
   isBomb: boolean;
@@ -90,12 +85,10 @@ export class Enemy implements IEnemy {
   dropsPowerUp: boolean;
 
   constructor(protected readonly game: IGame) {
-    this.width = 98;
-    this.height = 50;
+    this.setSprite(sprites.diver);
     this.x = randomBetween(0, this.game.width * 0.8);
     this.xStart = this.x;
     this.y = randomBetween(-200, -this.height);
-    this.multisprite = false;
     this.markedForDeletion = false;
     this.sfxHit = new Hit();
     this.sfxExplosion = new Explosion1();
@@ -103,7 +96,6 @@ export class Enemy implements IEnemy {
     this.shootTimer = randomBetween(1000, 5000);
     this.shootInterval = this.shootTimer;
     this.animationTimer = 0;
-    this.animationInterval = ANIMATION_INTERVAL;
     this.hitFlashTimer = 0; // The enemy is drawn brighter while this is above 0
     this.killFreeze = 0; // Milliseconds the game freezes when this enemy is killed
     this.isBomb = false; // Bombs are what the enemies shoot
@@ -134,9 +126,9 @@ export class Enemy implements IEnemy {
 
     // Increase frame to animate the enemies
     this.animationTimer += delta;
-    if (this.animationTimer >= this.animationInterval) {
-      this.frame = (this.frame + 1) % this.maxFrame;
-      this.animationTimer -= this.animationInterval; // Keep the remainder, so that the speed is the same on all screen refresh rates
+    if (this.animationTimer >= this.sprite.frameDuration) {
+      this.frame = (this.frame + 1) % this.sprite.frames;
+      this.animationTimer -= this.sprite.frameDuration; // Keep the remainder, so that the speed is the same on all screen refresh rates
     }
   }
 
@@ -182,19 +174,20 @@ export class Enemy implements IEnemy {
   }
 
   drawImage(context: CanvasRenderingContext2D) {
-    if (this.multisprite)
-      context.drawImage(
-        this.image,
-        this.frame * this.width,
-        0,
-        this.width,
-        this.height,
-        this.x,
-        this.y,
-        this.width,
-        this.height
-      );
-    else context.drawImage(this.image, this.x, this.y);
+    drawSprite(context, this.sprite, this.x, this.y, this.frame);
+  }
+
+  /**
+   * Gives the enemy its picture, and the size of that picture.
+   *
+   * @param sprite { Sprite } - The picture
+   * @param randomFrame { boolean } - Start the animation at a random frame, so that enemies of the same type are not in step
+   */
+  setSprite(sprite: Sprite, randomFrame = false) {
+    this.sprite = sprite;
+    this.width = sprite.width;
+    this.height = sprite.height;
+    this.frame = randomFrame ? Math.floor(Math.random() * sprite.frames) : 0;
   }
 
   /**
@@ -258,19 +251,13 @@ export class Enemy implements IEnemy {
 // **************************************
 export class ScaryGeek extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   direction: number;
 
   constructor(game: IGame) {
     super(game);
     this.speed = randomBetween(0.05, 0.1);
     this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.difficulty / 20;
-    this.width = 68;
-    this.height = 100;
-    this.maxFrame = 23;
-    this.frame = Math.floor(Math.random() * this.maxFrame);
-    this.multisprite = true;
-    this.image = images.scaryGeek;
+    this.setSprite(sprites.scaryGeek, true);
     this.lives = 3;
     this.killFreeze = 40;
     this.direction = makeRandomPositiveOrNegative(1);
@@ -297,12 +284,8 @@ export class ScaryGeek extends Enemy {
 // **************************************
 // Enemy2 - BigEars
 // **************************************
-// The sine wave of BigEars is this much narrower than the screen
-const WAVE_MARGIN = 100;
-
 export class BigEars extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   // Where in its sine wave the enemy starts, in radians
   phase: number;
 
@@ -311,12 +294,7 @@ export class BigEars extends Enemy {
     this.phase = randomBetween(0, 2 * Math.PI);
     this.speed = randomBetween(0.05, 0.1);
     this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.difficulty / 100;
-    this.width = 68;
-    this.height = 120;
-    this.maxFrame = 23;
-    this.frame = Math.floor(Math.random() * this.maxFrame);
-    this.multisprite = true;
-    this.image = images.bigEars;
+    this.setSprite(sprites.bigEars, true);
     this.lives = 2;
     this.killFreeze = 30;
     this.canShoot = false;
@@ -333,7 +311,7 @@ export class BigEars extends Enemy {
     this.x = calculateSineWave({
       yPosition: this.y,
       phase: this.phase,
-      viewportWidth: this.game.width - WAVE_MARGIN,
+      viewportWidth: this.game.width - this.width, // The wave goes from edge to edge
     });
   }
 
@@ -344,7 +322,7 @@ export class BigEars extends Enemy {
     this.phase = sineWavePhaseAt({
       x,
       yPosition: -this.height,
-      viewportWidth: this.game.width - WAVE_MARGIN,
+      viewportWidth: this.game.width - this.width, // The wave goes from edge to edge
     });
     this.followWave();
   }
@@ -355,7 +333,6 @@ export class BigEars extends Enemy {
 // **************************************
 export class EnemyBomb extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   velocityX: number;
 
   /**
@@ -379,12 +356,7 @@ export class EnemyBomb extends Enemy {
     this.y = enemyY;
     this.velocityX = velocity?.x ?? 0;
     this.verticalSpeed = velocity?.y ?? randomBetween(0.1, 0.4);
-    this.width = BOMB_WIDTH;
-    this.height = BOMB_HEIGHT;
-    this.maxFrame = 23;
-    this.frame = Math.floor(Math.random() * this.maxFrame);
-    this.multisprite = false;
-    this.image = images.enemyBomb;
+    this.setSprite(sprites.enemyBomb, true);
     this.lives = 1;
     this.canShoot = false;
     this.isBomb = true;
@@ -407,7 +379,6 @@ export class EnemyBomb extends Enemy {
 // **************************************
 export class Diver extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   phase: 'approach' | 'aim' | 'dive';
   aimTimer: number;
   targetY: number;
@@ -416,11 +387,7 @@ export class Diver extends Enemy {
 
   constructor(game: IGame) {
     super(game);
-    this.width = 98;
-    this.height = 50;
-    this.maxFrame = 1;
-    this.frame = 0;
-    this.image = images.diver;
+    this.setSprite(sprites.diver);
     this.lives = 2;
     this.canShoot = false;
     this.killFreeze = 30;
@@ -468,17 +435,12 @@ export class Diver extends Enemy {
 // **************************************
 export class Sniper extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   targetY: number;
   direction: number;
 
   constructor(game: IGame) {
     super(game);
-    this.width = 91;
-    this.height = 91;
-    this.maxFrame = 1;
-    this.frame = 0;
-    this.image = images.sniper;
+    this.setSprite(sprites.sniper);
     this.lives = 3;
     this.killFreeze = 40;
     this.speed = 0.12;
@@ -533,17 +495,11 @@ const SHIELD_OFF_TIME = 1500;
 
 export class CoolNerd extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   shieldTimer: number;
 
   constructor(game: IGame) {
     super(game);
-    this.width = 68;
-    this.height = 100;
-    this.maxFrame = 6;
-    this.frame = Math.floor(Math.random() * this.maxFrame);
-    this.multisprite = true;
-    this.image = images.coolNerd;
+    this.setSprite(sprites.coolNerd, true);
     this.lives = 3;
     this.killFreeze = 40;
     this.verticalSpeed = randomBetween(0.04, 0.07);
@@ -581,18 +537,13 @@ export class CoolNerd extends Enemy {
 // **************************************
 export class Meteor extends Enemy {
   lives: number;
-  image: HTMLImageElement;
   velocityX: number;
   rotation: number;
   spin: number;
 
   constructor(game: IGame) {
     super(game);
-    this.width = 136;
-    this.height = 111;
-    this.maxFrame = 1;
-    this.frame = 0;
-    this.image = images.meteorBig;
+    this.setSprite(sprites.meteorBig);
     this.lives = 4;
     this.canShoot = false;
     this.killFreeze = 40;
@@ -613,7 +564,7 @@ export class Meteor extends Enemy {
     context.save();
     context.translate(this.x + this.width / 2, this.y + this.height / 2);
     context.rotate(this.rotation);
-    context.drawImage(this.image, -this.width / 2, -this.height / 2);
+    drawSprite(context, this.sprite, -this.width / 2, -this.height / 2);
     context.restore();
   }
 
@@ -640,9 +591,7 @@ export class SmallMeteor extends Meteor {
     velocityX: number
   ) {
     super(game);
-    this.width = 44;
-    this.height = 42;
-    this.image = images.meteorSmall;
+    this.setSprite(sprites.meteorSmall);
     this.lives = 1;
     this.killFreeze = 0;
     this.dropsPowerUp = false;

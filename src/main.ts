@@ -17,6 +17,9 @@ window.addEventListener('load', () => {
   const context = canvas.getContext('2d')!;
   canvas.width = 960;
   canvas.height = 1600;
+  // The artwork is pixel art, which must be enlarged without being blurred.
+  // This has to be set after the size, because changing the size resets it.
+  context.imageSmoothingEnabled = false;
 
   // Create game instance
   // Almost all game logic is contained in the Game class

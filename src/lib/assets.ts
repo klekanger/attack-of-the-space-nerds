@@ -1,20 +1,29 @@
-import coolNerdUrl from '../artwork/alien1.png';
-import splashUrl from '../artwork/attack-of-the-space-nerds-splash-screen.webp';
-import bigEarsUrl from '../artwork/bigEars.png';
-import diverUrl from '../artwork/enemyShip.png';
-import sniperUrl from '../artwork/enemyUFO.png';
-import backgroundStarsUrl from '../artwork/foreground-stars.webp';
-import backgroundGalaxyUrl from '../artwork/GalaxyUno.webp';
-import playerProjectileUrl from '../artwork/laserGreen.png';
-import enemyBombUrl from '../artwork/laserGreenShot.png';
-import meteorBigUrl from '../artwork/meteorBig.png';
-import meteorSmallUrl from '../artwork/meteorSmall.png';
-import playerUrl from '../artwork/player.png';
-import playerLeftUrl from '../artwork/playerLeft.png';
-import playerRightUrl from '../artwork/playerRight.png';
-import scaryGeekUrl from '../artwork/scaryGeek.png';
-import shieldUrl from '../artwork/shield.png';
-import backgroundDeepSpaceUrl from '../artwork/space-background-tall.webp';
+import manifest from '../artwork/pixel/sprites.json';
+import { PIXEL_SCALE } from '../constants';
+
+// The pixel art is drawn by the scripts in the art folder (`npm run art`),
+// which also write the sizes and frame counts to sprites.json
+const spriteUrls = import.meta.glob<string>('../artwork/pixel/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+
+export type SpriteName = keyof typeof manifest;
+
+export type Sprite = {
+  image: HTMLImageElement;
+  // The size of one frame in the image
+  frameWidth: number;
+  frameHeight: number;
+  // The frames are next to each other in the image
+  frames: number;
+  // Milliseconds each frame of the animation is shown
+  frameDuration: number;
+  // The size on the canvas
+  width: number;
+  height: number;
+};
 
 function createImage(source: string): HTMLImageElement {
   const image = new Image();
@@ -22,29 +31,58 @@ function createImage(source: string): HTMLImageElement {
   return image;
 }
 
+function createSprite(name: SpriteName): Sprite {
+  const { file, width, height, frames, frameDuration } = manifest[name];
+
+  return {
+    image: createImage(spriteUrls[`../artwork/pixel/${file}`]),
+    frameWidth: width,
+    frameHeight: height,
+    frames,
+    frameDuration,
+    width: width * PIXEL_SCALE,
+    height: height * PIXEL_SCALE,
+  };
+}
+
 /**
- * Every image in the game, created once and shared by all entities.
- * Add new artwork here instead of calling `new Image()` in a class.
+ * Every sprite in the game, created once and shared by all entities.
+ * Add new artwork in the art folder instead of calling `new Image()` in a class.
  */
-export const images = {
-  player: createImage(playerUrl),
-  playerLeft: createImage(playerLeftUrl),
-  playerRight: createImage(playerRightUrl),
-  playerProjectile: createImage(playerProjectileUrl),
-  enemyBomb: createImage(enemyBombUrl),
-  scaryGeek: createImage(scaryGeekUrl),
-  bigEars: createImage(bigEarsUrl),
-  coolNerd: createImage(coolNerdUrl),
-  diver: createImage(diverUrl),
-  sniper: createImage(sniperUrl),
-  meteorBig: createImage(meteorBigUrl),
-  meteorSmall: createImage(meteorSmallUrl),
-  shield: createImage(shieldUrl),
-  backgroundGalaxy: createImage(backgroundGalaxyUrl),
-  backgroundStars: createImage(backgroundStarsUrl),
-  backgroundDeepSpace: createImage(backgroundDeepSpaceUrl),
-  splash: createImage(splashUrl),
-};
+export const sprites = Object.fromEntries(
+  Object.keys(manifest).map((name) => [name, createSprite(name as SpriteName)])
+) as Record<SpriteName, Sprite>;
+
+/**
+ * Draws one frame of a sprite, enlarged to its size on the canvas.
+ * The position is rounded, so that the pixels of the sprite stay square.
+ *
+ * @param context { CanvasRenderingContext2D } - Canvas context
+ * @param sprite { Sprite } - The sprite to draw
+ * @param x { number } - Left edge on the canvas
+ * @param y { number } - Top edge on the canvas
+ * @param frame { number } - Which frame of the animation to draw
+ */
+// eslint-disable-next-line max-params
+export function drawSprite(
+  context: CanvasRenderingContext2D,
+  sprite: Sprite,
+  x: number,
+  y: number,
+  frame = 0
+) {
+  context.drawImage(
+    sprite.image,
+    frame * sprite.frameWidth,
+    0,
+    sprite.frameWidth,
+    sprite.frameHeight,
+    Math.round(x),
+    Math.round(y),
+    sprite.width,
+    sprite.height
+  );
+}
 
 /**
  * Resolves when all images are ready to draw.
@@ -52,7 +90,7 @@ export const images = {
  */
 export async function loadImages(): Promise<void> {
   await Promise.all(
-    Object.values(images).map(async (image) => {
+    Object.values(sprites).map(async ({ image }) => {
       try {
         await image.decode();
       } catch {

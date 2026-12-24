@@ -10,7 +10,7 @@ import type { WorldDefinition } from './types';
 export const WORLDS: WorldDefinition[] = [
   {
     name: 'The Geek Belt',
-    background: 'galaxy',
+    background: 'geekBelt',
     scrollSpeed: 1,
     levels: [
       {
@@ -127,8 +127,7 @@ export const WORLDS: WorldDefinition[] = [
   },
   {
     name: 'Nerd Nebula',
-    background: 'deepSpace',
-    tint: 'rgb(0 0 20 / 45%)',
+    background: 'nerdNebula',
     scrollSpeed: 1.4,
     levels: [
       {
@@ -289,8 +288,7 @@ export const WORLDS: WorldDefinition[] = [
   },
   {
     name: 'The Mothership',
-    background: 'galaxy',
-    tint: 'rgb(200 30 60 / 22%)',
+    background: 'mothership',
     scrollSpeed: 2,
     levels: [
       {

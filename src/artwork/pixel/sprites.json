@@ -1,0 +1,170 @@
+{
+  "player": {
+    "file": "player.png",
+    "width": 24,
+    "height": 20,
+    "frames": 3,
+    "frameDuration": 100
+  },
+  "playerShot": {
+    "file": "player-shot.png",
+    "width": 3,
+    "height": 9,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "shield": {
+    "file": "shield.png",
+    "width": 38,
+    "height": 32,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "life": {
+    "file": "life.png",
+    "width": 10,
+    "height": 9,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "scaryGeek": {
+    "file": "scary-geek.png",
+    "width": 18,
+    "height": 24,
+    "frames": 8,
+    "frameDuration": 150
+  },
+  "bigEars": {
+    "file": "big-ears.png",
+    "width": 28,
+    "height": 22,
+    "frames": 8,
+    "frameDuration": 120
+  },
+  "coolNerd": {
+    "file": "cool-nerd.png",
+    "width": 18,
+    "height": 24,
+    "frames": 9,
+    "frameDuration": 120
+  },
+  "diver": {
+    "file": "diver.png",
+    "width": 24,
+    "height": 17,
+    "frames": 2,
+    "frameDuration": 80
+  },
+  "sniper": {
+    "file": "sniper.png",
+    "width": 24,
+    "height": 20,
+    "frames": 3,
+    "frameDuration": 140
+  },
+  "meteorBig": {
+    "file": "meteor-big.png",
+    "width": 34,
+    "height": 28,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "meteorSmall": {
+    "file": "meteor-small.png",
+    "width": 12,
+    "height": 12,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "enemyBomb": {
+    "file": "enemy-bomb.png",
+    "width": 14,
+    "height": 14,
+    "frames": 4,
+    "frameDuration": 80
+  },
+  "megaGeek": {
+    "file": "mega-geek.png",
+    "width": 56,
+    "height": 72,
+    "frames": 8,
+    "frameDuration": 150
+  },
+  "lordBigEars": {
+    "file": "lord-big-ears.png",
+    "width": 88,
+    "height": 72,
+    "frames": 8,
+    "frameDuration": 120
+  },
+  "captainCool": {
+    "file": "captain-cool.png",
+    "width": 56,
+    "height": 76,
+    "frames": 9,
+    "frameDuration": 120
+  },
+  "powerUpSpread": {
+    "file": "power-up-spread.png",
+    "width": 14,
+    "height": 14,
+    "frames": 2,
+    "frameDuration": 300
+  },
+  "powerUpLaser": {
+    "file": "power-up-laser.png",
+    "width": 14,
+    "height": 14,
+    "frames": 2,
+    "frameDuration": 300
+  },
+  "powerUpShield": {
+    "file": "power-up-shield.png",
+    "width": 14,
+    "height": 14,
+    "frames": 2,
+    "frameDuration": 300
+  },
+  "powerUpBomb": {
+    "file": "power-up-bomb.png",
+    "width": 14,
+    "height": 14,
+    "frames": 2,
+    "frameDuration": 300
+  },
+  "backgroundGeekBelt": {
+    "file": "background-geek-belt.png",
+    "width": 240,
+    "height": 800,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "backgroundNerdNebula": {
+    "file": "background-nerd-nebula.png",
+    "width": 240,
+    "height": 800,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "backgroundMothership": {
+    "file": "background-mothership.png",
+    "width": 240,
+    "height": 800,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "backgroundStars": {
+    "file": "background-stars.png",
+    "width": 240,
+    "height": 800,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "splash": {
+    "file": "splash.png",
+    "width": 240,
+    "height": 400,
+    "frames": 1,
+    "frameDuration": 100
+  }
+}

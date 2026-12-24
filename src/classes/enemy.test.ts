@@ -55,10 +55,11 @@ describe('enemy movement', () => {
     at60Hz.frame = 0;
     at120Hz.frame = 0;
 
-    for (let frame = 0; frame < 60; frame++) at60Hz.update(1000 / 60);
-    for (let frame = 0; frame < 120; frame++) at120Hz.update(1000 / 120);
+    // Half a second, which is shorter than one round of the animation
+    for (let frame = 0; frame < 30; frame++) at60Hz.update(1000 / 60);
+    for (let frame = 0; frame < 60; frame++) at120Hz.update(1000 / 120);
 
     expect(Math.abs(at120Hz.frame - at60Hz.frame)).toBeLessThanOrEqual(1);
-    expect(at60Hz.frame).toBeGreaterThan(8);
+    expect(at60Hz.frame).toBeGreaterThan(2);
   });
 });
