@@ -1,7 +1,7 @@
 export const preIntroScreenHtml = `
   <div id="container">
   
-    <button aria-label="Toggle audio" id="speaker-symbol" ></i></button>
+    <button aria-label="Toggle audio" id="speaker-symbol"></button>
     
     <div class="spacer"></div>
 

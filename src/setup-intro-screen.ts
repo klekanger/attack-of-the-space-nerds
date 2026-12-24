@@ -1,4 +1,4 @@
-import { FA_AUDIO_OFF, FA_AUDIO_ON } from './html/speaker-symbols';
+import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { isMobile } from './lib/util';
 import { type ISetupIntroScreen } from './types';
 
@@ -33,22 +33,20 @@ export function setupIntroScreen({
 
   const audioToggleButton: HTMLButtonElement =
     document.querySelector('#speaker-symbol')!;
-  audioToggleButton.innerHTML = FA_AUDIO_OFF;
+  audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
 
   if (game.audioEnabled) {
     void introMusic.play();
-    audioToggleButton.innerHTML = FA_AUDIO_ON;
   }
 
   // Add event listener to audio toggle button
   audioToggleButton.addEventListener('click', () => {
-    if (audioToggleButton.innerHTML === FA_AUDIO_OFF) {
-      audioToggleButton.innerHTML = FA_AUDIO_ON;
-      game.audioEnabled = true;
+    game.audioEnabled = !game.audioEnabled;
+    audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
+
+    if (game.audioEnabled) {
       void introMusic.play();
     } else {
-      audioToggleButton.innerHTML = FA_AUDIO_OFF;
-      game.audioEnabled = false;
       introMusic.pause();
     }
   });

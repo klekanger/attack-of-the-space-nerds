@@ -69,11 +69,3 @@ Space Shooter graphics by Kenney Vleugels (www.kenney.nl)
 Sound effects made with [ZzFX (Zuper Zmall Zound Zynth) by Frank Force](https://killedbyapixel.github.io/ZzFX/)
 
 Some ideas and code from this great tutorial: [Code a 2D Game Using JavaScript, HTML, and CSS](https://youtu.be/7BHs1BzA4fs)
-
----
-
-## Here's a graphical representation of the game
-
-Made with [Dependency Cruiser](https://www.npmjs.com/package/dependency-cruiser)
-
-![Graph of Attack of the Space nerds](./dependency-graph.svg)
