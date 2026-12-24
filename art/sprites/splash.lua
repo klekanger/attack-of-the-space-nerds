@@ -1,23 +1,29 @@
--- The picture behind the title on the intro screen. It is put together from
--- the other pictures, so it needs ships, enemies and bosses to be drawn first.
--- The middle is left empty for the title and the play button.
+-- The picture behind the title on the intro screen: a line of nerds at the
+-- top. It is put together from the other pictures, so it needs the enemies to
+-- be drawn first. The rest is left empty for the title, buttons and credits,
+-- which are HTML that moves with the size of the window.
 
 local c = P.canvas(240, 400)
 
--- Lord Big Ears looks down from the top
-c:paste(P.frame('lord-big-ears', 3), 76, -22)
--- A line of nerds between the title and the play button
-c:paste(P.frame('scary-geek', 3), 28, 240)
-c:paste(P.frame('sniper', 1), 62, 244)
-c:paste(P.frame('big-ears', 1), 106, 242)
-c:paste(P.frame('diver', 1), 154, 246)
-c:paste(P.frame('cool-nerd', 7), 194, 240)
--- The other two bosses lean in from the bottom corners
-c:paste(P.frame('mega-geek', 1), -14, 318)
-c:paste(P.frame('captain-cool', 7), 198, 314)
--- Rocks
-c:paste(P.frame('meteor-big', 1), -12, 18)
-c:paste(P.frame('meteor-small', 1), 30, 8)
-c:paste(P.frame('meteor-small', 1):flipped(), 212, 40)
+local line = {
+  { 'scary-geek', 3 },
+  { 'sniper', 1 },
+  { 'big-ears', 1 },
+  { 'diver', 1 },
+  { 'cool-nerd', 7 },
+}
+local GAP, BOTTOM = 14, 42
+
+local width = -GAP
+for _, entry in ipairs(line) do
+  width = width + P.frame(entry[1], entry[2]).width + GAP
+end
+
+local x = math.floor((c.width - width) / 2)
+for _, entry in ipairs(line) do
+  local picture = P.frame(entry[1], entry[2])
+  c:paste(picture, x, BOTTOM - picture.height)
+  x = x + picture.width + GAP
+end
 
 P.save('splash', c)
