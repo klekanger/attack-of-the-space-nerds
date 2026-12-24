@@ -6,15 +6,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Use npm.
+Use pnpm.
 
-- `npm run dev`: Vite dev server
-- `npm run build`: type check (`tsc`, no emit), then `vite build` to `dist/`
-- `npm run check`: type check, lint and tests; run it before finishing a change
-- `npm test`: Vitest, run once (`npm run test:watch` to watch)
-- `npx vitest run src/classes/game.test.ts`: one test file; add `-t "name"` for one test
-- `npm run art`: draws all the artwork again with Aseprite (see Artwork)
-- `npm run lint`: XO, then a Prettier format check. `npm run format` fixes formatting. XO rules and ignored files are in `xo.config.js`.
+- `pnpm run dev`: Vite dev server
+- `pnpm run build`: type check (`tsc`, no emit), then `vite build` to `dist/`
+- `pnpm run check`: type check, lint and tests; run it before finishing a change
+- `pnpm test`: Vitest, run once (`pnpm run test:watch` to watch)
+- `pnpm vitest run src/classes/game.test.ts`: one test file; add `-t "name"` for one test
+- `pnpm run art`: draws all the artwork again with Aseprite (see Artwork)
+- `pnpm run lint`: XO, then a Prettier format check. `pnpm run format` fixes formatting. XO rules and ignored files are in `xo.config.js`.
 
 TypeScript stays on version 6 until XO supports version 7.
 
@@ -59,7 +59,7 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Timing.** `delta` is milliseconds since the last frame, capped at 50 in `main.ts`. Scale all movement, animation and timers by it, so the game runs the same on every screen refresh rate.
 
-**Artwork.** All artwork is pixel art that is drawn by Lua scripts, run through Aseprite: `art/sprites/*.lua` draw the pictures with the helpers in `art/lib/pixel.lua` (text maps with one palette character per pixel, shapes, shaded balls, outlines), and `npm run art` writes PNG sprite sheets and `sprites.json` (sizes, frame counts, frame times) to `src/artwork/pixel/`. Change a picture by editing its script and running `npm run art`, not by editing the PNG. Everything uses the one palette in `pixel.lua`. The Aseprite program is found through the `ASEPRITE` environment variable, or in `~/Development/aseprite/build/bin/`. `art/aseprite/` gets a copy of each picture as an Aseprite file to look at; it is not in git. To see what a picture looks like, run `PREVIEW=/some/file.png NAMES=player,diver SCALE=8 art/build.sh`.
+**Artwork.** All artwork is pixel art that is drawn by Lua scripts, run through Aseprite: `art/sprites/*.lua` draw the pictures with the helpers in `art/lib/pixel.lua` (text maps with one palette character per pixel, shapes, shaded balls, outlines), and `pnpm run art` writes PNG sprite sheets and `sprites.json` (sizes, frame counts, frame times) to `src/artwork/pixel/`. Change a picture by editing its script and running `pnpm run art`, not by editing the PNG. Everything uses the one palette in `pixel.lua`. The Aseprite program is found through the `ASEPRITE` environment variable, or in `~/Development/aseprite/build/bin/`. `art/aseprite/` gets a copy of each picture as an Aseprite file to look at; it is not in git. To see what a picture looks like, run `PREVIEW=/some/file.png NAMES=player,diver SCALE=8 art/build.sh`.
 
 **Sprites.** `src/lib/assets.ts` makes one shared `Sprite` for each entry in `sprites.json` (`sprites.scaryGeek` is `scary-geek.png`); the game loop starts when they have loaded. One pixel of artwork is `PIXEL_SCALE` (4) canvas pixels, so the 960x1600 canvas is a 240x400 grid. Draw with `drawSprite`, which enlarges the frame and rounds the position; image smoothing is turned off on the canvas in `main.ts`. An entity gets its size from its sprite (`Enemy.setSprite`), so do not write sizes in the classes.
 
