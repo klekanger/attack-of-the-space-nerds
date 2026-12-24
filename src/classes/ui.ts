@@ -29,7 +29,7 @@ export class Ui implements IUi {
     context.textAlign = 'left';
 
     context.fillText(`Score: ${this.game.score}`, 20, 40);
-    context.fillText(`Level: ${this.game.level}`, 20, 80);
+    context.fillText(`World ${this.game.levelRunner.label}`, 20, 80);
 
     // Draw miniatures of player ship on canvas, representing lives left
     for (let i = 0; i < this.game.lives; i++) {
@@ -46,12 +46,22 @@ export class Ui implements IUi {
     this.drawCombo(context);
     this.drawBombs(context);
     this.drawWeapon(context);
+    this.drawBossHealth(context);
+
+    if (
+      this.game.gameMode === GameMode.PLAYING ||
+      this.game.gameMode === GameMode.LEVELTRANSITION
+    ) {
+      this.drawBanner(context);
+    }
 
     if (this.game.gameMode === GameMode.GAMEOVER) {
       this.drawCenterText(
         context,
-        'Game Over',
-        'Press P to play again',
+        this.game.hasWon ? 'You win!' : 'Game Over',
+        this.game.hasWon
+          ? 'The galaxy is safe. Press P to play again'
+          : 'Press P to play again',
         this.game.isNewHighScore ? 'New high score!' : ''
       );
     }
@@ -94,6 +104,69 @@ export class Ui implements IUi {
         this.game.height / 2 + 70
       );
     }
+  }
+
+  // The name of a new level, or a warning that a boss is coming. Fades in and out.
+  drawBanner(context: CanvasRenderingContext2D) {
+    const { banner } = this.game;
+
+    if (!banner) return;
+
+    const elapsed = banner.duration - banner.remaining;
+    let alpha = Math.min(elapsed / 300, banner.remaining / 500, 1);
+    if (banner.isWarning && Math.floor(elapsed / 250) % 2 === 1) alpha *= 0.3;
+
+    const x = this.game.width / 2;
+    const y = this.game.height * 0.4;
+
+    context.save();
+    context.globalAlpha = Math.max(alpha, 0);
+    context.textAlign = 'center';
+    context.font = `60px '${this.fontFamily}'`;
+    context.fillStyle = banner.isWarning ? 'rgb(255 70 70)' : 'rgb(215 171 65)';
+    context.fillText(banner.title, x, y);
+    context.font = `24px '${this.fontFamily}'`;
+    context.fillStyle = 'rgb(215 225 230)';
+    context.fillText(banner.subtitle, x, y + 60);
+
+    if (banner.extraText) {
+      context.font = `20px '${this.fontFamily}'`;
+      context.fillStyle = 'rgb(251 235 78)';
+      context.fillText(banner.extraText, x, y + 115);
+    }
+
+    context.restore();
+  }
+
+  // The name of the boss, and a bar with the lives it has left. The marks show where its next phase starts.
+  drawBossHealth(context: CanvasRenderingContext2D) {
+    const { boss } = this.game;
+
+    if (!boss) return;
+
+    const width = 560;
+    const height = 18;
+    const x = (this.game.width - width) / 2;
+    const y = 150;
+
+    context.save();
+    context.textAlign = 'center';
+    context.font = `18px '${this.fontFamily}'`;
+    context.fillStyle = 'rgb(255 110 110)';
+    context.fillText(boss.name, this.game.width / 2, y - 12);
+    context.fillStyle = 'rgb(255 255 255 / 15%)';
+    context.fillRect(x, y, width, height);
+    context.fillStyle = 'rgb(255 70 70)';
+    context.fillRect(
+      x,
+      y,
+      width * Math.max(boss.lives / boss.maxLives, 0),
+      height
+    );
+    context.fillStyle = 'rgb(0 0 0 / 60%)';
+    context.fillRect(x + width / 3 - 2, y, 4, height);
+    context.fillRect(x + (2 * width) / 3 - 2, y, 4, height);
+    context.restore();
   }
 
   // The high score, or the score if it is higher, at the top of the screen

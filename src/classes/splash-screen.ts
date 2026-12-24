@@ -1,5 +1,5 @@
 import { images } from '../lib/assets';
-import { GameMode, type IGame, type ISplashScreen } from '../types';
+import { type IGame, type ISplashScreen } from '../types';
 
 export class SplashScreen implements ISplashScreen {
   context: CanvasRenderingContext2D | undefined;
@@ -88,7 +88,7 @@ export class SplashScreen implements ISplashScreen {
     }
 
     if (this.hasPressInsideTextBoundingBox()) {
-      this.game.gameMode = GameMode.PLAYING;
+      this.game.initGame(true); // Starts a new game from the first level
     }
   }
 

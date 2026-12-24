@@ -5,6 +5,13 @@ import type { IGame, IParticle } from '../types';
 const MS_PER_TUNED_FRAME = 1000 / 60;
 const ALPHA_FADE_PER_TUNED_FRAME = 0.01;
 
+const COLOR_PALETTE = [
+  { r: 36, g: 18, b: 42 },
+  { r: 78, g: 36, b: 42 },
+  { r: 252, g: 178, b: 96 },
+  { r: 253, g: 238, b: 152 },
+];
+
 export class Particle implements IParticle {
   x: number;
   y: number;
@@ -15,7 +22,6 @@ export class Particle implements IParticle {
   velocityY: number;
   markedForDeletion: boolean;
   color: string;
-  colorPalette: Array<{ r: number; g: number; b: number }>;
   currentAlpha: number;
 
   constructor(
@@ -32,12 +38,6 @@ export class Particle implements IParticle {
     this.velocityX = velocityX;
     this.velocityY = velocityY;
     this.markedForDeletion = false;
-    this.colorPalette = [
-      { r: 36, g: 18, b: 42 },
-      { r: 78, g: 36, b: 42 },
-      { r: 252, g: 178, b: 96 },
-      { r: 253, g: 238, b: 152 },
-    ];
     this.color = this.colorVariation(this.randomColor());
     this.currentAlpha = 1;
   }
@@ -57,9 +57,9 @@ export class Particle implements IParticle {
       0
     );
 
-    // Check if particle is still within the canvas
-    // If not, mark it for deletion
+    // Mark the particle for deletion when it has faded away or left the canvas
     if (
+      this.currentAlpha <= 0 ||
       this.x < 0 ||
       this.x > this.game.width ||
       this.y < 0 ||
@@ -95,9 +95,7 @@ export class Particle implements IParticle {
   }
 
   randomColor() {
-    return this.colorPalette[
-      Math.floor(Math.random() * this.colorPalette.length)
-    ];
+    return COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
   }
 
   draw(context: CanvasRenderingContext2D) {

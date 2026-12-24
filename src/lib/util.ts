@@ -12,6 +12,18 @@ export function randomBetween(min: number, max: number): number {
 }
 
 /**
+ * Keeps a number inside a range.
+ *
+ * @param {number} value The number to limit
+ * @param {number} min The lowest value to return
+ * @param {number} max The highest value to return
+ * @returns {number} The value, or the limit it was outside of
+ */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/**
  * Moves a number towards a target, without passing it.
  *
  * @param {number} current The number to move

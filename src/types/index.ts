@@ -1,3 +1,5 @@
+import type { LevelEntry, WorldDefinition } from '../levels/types';
+
 export enum GameMode {
   INTRO = 'INTRO',
   IDLE = 'IDLE',
@@ -46,11 +48,33 @@ export type ISetupIntroScreen = {
 export type IBackground = {
   layer1: ILayer;
   layer2: ILayer;
-  image1: HTMLImageElement;
-  image2: HTMLImageElement;
   layers: ILayer[];
+  tint: string | undefined;
 
+  setTheme(world: WorldDefinition): void;
   update(delta: number): void;
+  draw(context: CanvasRenderingContext2D): void;
+};
+
+// A text that is shown in the middle of the screen for a while
+export type IBanner = {
+  title: string;
+  subtitle: string;
+  extraText?: string;
+  // Milliseconds the banner is shown, and how many of them that are left
+  duration: number;
+  remaining: number;
+  // A warning is red and blinks
+  isWarning?: boolean;
+};
+
+// The part of the level runner that the rest of the game uses
+export type ILevelRunner = {
+  levelNumber: number;
+  readonly levelCount: number;
+  // The level as it is shown to the player, for example 2-3
+  readonly label: string;
+  readonly current: LevelEntry;
 };
 
 export type ILayer = {
@@ -58,6 +82,9 @@ export type ILayer = {
   height: number;
   x: number;
   y: number;
+  mirrored: boolean;
+  image: HTMLImageElement;
+  speed: number;
 
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
@@ -158,7 +185,6 @@ export type IParticle = {
   velocityY: number;
   markedForDeletion: boolean;
   color: string;
-  colorPalette: Array<{ r: number; g: number; b: number }>;
   currentAlpha: number;
 
   update(delta: number): void;
@@ -209,7 +235,10 @@ export type IGame = {
 
   keys: string[];
   enemyWave: IEnemy[];
-  enemyWaveCounter: number;
+  levelRunner: ILevelRunner;
+  banner: IBanner | undefined;
+  hasWon: boolean;
+  readonly boss: IBoss | undefined;
   particles: IParticle[];
   effects: IEffect[];
   powerUps: IPowerUp[];
@@ -219,18 +248,15 @@ export type IGame = {
   readonly multiplier: number;
   highScore: number;
   isNewHighScore: boolean;
-  gameSpeed: number;
+  readonly gameSpeed: number;
   score: number;
   lives: number;
-  level: number;
-  levelTransitionTimer: number;
-  levelTransitionReset: number;
-  fps: number;
+  readonly level: number;
+  readonly difficulty: number;
   gameMode: GameMode;
   audioEnabled: boolean;
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
-  addEnemyWave(): void;
   enemyShoot(enemy: IEnemy): void;
   createParticles(particleCount: number, enemyToBlowUp: IRect): void;
   createSparks(x: number, y: number, count: number, maxSpeed: number): void;
@@ -241,6 +267,10 @@ export type IGame = {
   addScore(points: number): void;
   damageEnemy(enemy: IEnemy, damage: number): void;
   killEnemy(enemy: IEnemy): void;
+  dropPowerUp(centerX: number, centerY: number): void;
+  startLevel(levelNumber: number, extraText?: string): void;
+  completeLevel(): void;
+  showBanner(banner: Omit<IBanner, 'remaining'>): void;
   collectPowerUp(powerUp: IPowerUp): void;
   useBomb(): void;
   pause(): void;
@@ -251,7 +281,6 @@ export type IGame = {
   respawnPlayer(invincible?: boolean): void;
   explodeAllEnemies(): void;
   explodePlayer(): void;
-  levelTransition(delta: number): void;
 };
 
 export type IEnemy = {
@@ -279,17 +308,30 @@ export type IEnemy = {
   killFreeze: number;
   readonly hitbox: IRect;
   isBomb: boolean;
+  isBoss: boolean;
+  readonly invulnerable: boolean;
+  readonly hitScore: number;
+  killScore: number;
   dropsPowerUp: boolean;
   direction?: number;
 
   update(delta: number): void;
   move(delta: number): void;
+  placeAt(x: number, y: number): void;
   shoot(): void;
   blocks(projectile: IProjectile): boolean;
   onDestroyed(): void;
   draw(context: CanvasRenderingContext2D): void;
   playHitSound(): void;
   playExplosionSound(): void;
+};
+
+export type IBoss = IEnemy & {
+  name: string;
+  maxLives: number;
+  // 1, 2 or 3. A boss gets new attacks in each phase.
+  phase: number;
+  isEntering: boolean;
 };
 
 // Interfaces for all sfxtypes
@@ -323,6 +365,7 @@ export type IChaseMovement = {
 
 export type IcalculateSineWave = {
   yPosition: number;
-  xStart: number;
+  // Where in the wave the enemy starts, in radians
+  phase: number;
   viewportWidth: number;
 };

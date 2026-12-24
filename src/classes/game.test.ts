@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, createTestGame } from '../test/create-game';
+import { advance, createTestGame, holdWaves } from '../test/create-game';
 import { GameMode } from '../types';
 import { BigEars, EnemyBomb, ScaryGeek, type Enemy } from './enemy';
 import { type Game } from './game';
@@ -86,43 +86,6 @@ describe('scoring', () => {
   });
 });
 
-describe('levels', () => {
-  it('adds a new wave of enemies when the last one is gone', () => {
-    const game = createTestGame();
-    const wavesLeft = game.enemyWaveCounter;
-
-    game.update(1);
-
-    expect(game.enemyWave.length).toBeGreaterThan(0);
-    expect(game.enemyWaveCounter).toBe(wavesLeft - 1);
-  });
-
-  it('moves to the next level after the last wave, and gets faster', () => {
-    const game = createTestGame();
-    const { gameSpeed } = game;
-    game.enemyWaveCounter = 0;
-
-    game.update(1);
-
-    expect(game.level).toBe(2);
-    expect(game.gameSpeed).toBeGreaterThan(gameSpeed);
-    expect(game.gameMode).toBe(GameMode.LEVELTRANSITION);
-    expect(game.enemyWave).toHaveLength(0);
-  });
-
-  it('returns to playing 2 seconds after the level transition starts', () => {
-    const game = createTestGame();
-    game.enemyWaveCounter = 0;
-    game.update(1);
-
-    advance(game, 1900);
-    expect(game.gameMode).toBe(GameMode.LEVELTRANSITION);
-
-    advance(game, 200);
-    expect(game.gameMode).toBe(GameMode.PLAYING);
-  });
-});
-
 describe('losing lives', () => {
   it('takes a life and pauses play when the player is hit', () => {
     const game = createTestGame();
@@ -184,7 +147,7 @@ describe('losing lives', () => {
     expect(game.lives).toBe(2);
 
     game.enemyWave = [];
-    game.enemyWaveCounter = 0;
+    holdWaves(game);
     game.player.invincibleTimer = 1;
     game.player.update(10);
     expect(game.player.isInvincible).toBe(false);
@@ -235,7 +198,7 @@ describe('game feel', () => {
     game.update(1);
     expect(game.effects.length).toBeGreaterThan(0);
 
-    game.enemyWaveCounter = 0;
+    holdWaves(game);
     advance(game, 1500);
     expect(game.effects).toHaveLength(0);
   });
@@ -261,9 +224,7 @@ describe('restarting', () => {
     const initialSpeed = game.gameSpeed;
     game.score = 100;
     game.lives = 0;
-    game.level = 4;
-    game.gameSpeed = 1;
-    game.enemyWaveCounter = 0;
+    game.startLevel(4);
 
     game.initGame(true);
 
@@ -271,7 +232,6 @@ describe('restarting', () => {
     expect(game.lives).toBe(3);
     expect(game.level).toBe(1);
     expect(game.gameSpeed).toBe(initialSpeed);
-    expect(game.enemyWaveCounter).toBe(5);
     expect(game.gameMode).toBe(GameMode.PLAYING);
   });
 
@@ -286,7 +246,6 @@ describe('restarting', () => {
     // Keep the screen free of enemies, so that only the timer could change the game mode
     for (let elapsed = 0; elapsed < 21_000; elapsed += 10) {
       game.enemyWave = [];
-      game.enemyWaveCounter = 5;
       game.updateTimers(10);
     }
 

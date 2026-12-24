@@ -68,7 +68,8 @@ export class InputHandler implements IInputHandler {
     this.canvas.addEventListener('touchend', (event) => {
       event.preventDefault();
 
-      this.game.keys = [];
+      // Keep moving and shooting when a second finger (that set off a bomb) is lifted
+      if (event.touches.length === 0) this.game.keys = [];
     });
 
     this.canvas.addEventListener('touchcancel', (event) => {

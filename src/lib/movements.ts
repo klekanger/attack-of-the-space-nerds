@@ -1,21 +1,59 @@
 import type { IcalculateSineWave, IChaseMovement } from '../types';
+import { clamp } from './util';
+
+// How fast the sine wave swings, in radians per pixel the enemy falls
+const SINE_WAVE_FREQUENCY = 0.01;
 
 /**
- * Makes the enemy spaceship move in a sine wave
+ * Makes the enemy spaceship move in a sine wave across the whole viewport width
  */
 export function calculateSineWave({
   yPosition,
-  xStart,
+  phase,
   viewportWidth,
 }: IcalculateSineWave) {
-  const amplitude = viewportWidth / 2; // Adjust this to change the height of the wave
-  const frequency = 0.01; // Adjust this to change the frequency of the wave
-  const phase = xStart; // Adjust this to change the starting phase of the wave
+  const amplitude = viewportWidth / 2;
 
-  const xPosition =
-    Math.sin(yPosition * frequency + phase) * amplitude + viewportWidth / 2; // 400 is the horizontal center of the screen
+  return (
+    Math.sin(yPosition * SINE_WAVE_FREQUENCY + phase) * amplitude + amplitude
+  );
+}
 
-  return xPosition;
+/**
+ * The phase that makes the sine wave of calculateSineWave pass a given x at a given y.
+ */
+export function sineWavePhaseAt({
+  x,
+  yPosition,
+  viewportWidth,
+}: {
+  x: number;
+  yPosition: number;
+  viewportWidth: number;
+}) {
+  const amplitude = viewportWidth / 2;
+
+  return (
+    Math.asin(clamp((x - amplitude) / amplitude, -1, 1)) -
+    yPosition * SINE_WAVE_FREQUENCY
+  );
+}
+
+type Point = { x: number; y: number };
+
+/**
+ * The velocity that moves something in a straight line from one point towards another.
+ *
+ * @param from { Point } - Where it is now
+ * @param to { Point } - Where it is going
+ * @param speed { number } - How fast it moves
+ */
+export function velocityTowards(from: Point, to: Point, speed: number) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const distance = Math.hypot(dx, dy) || 1;
+
+  return { x: (dx / distance) * speed, y: (dy / distance) * speed };
 }
 
 /**

@@ -1,6 +1,15 @@
 import { images } from '../lib/assets';
-import { calculateSineWave, chaseMovement } from '../lib/movements';
-import { approach, randomBetween } from '../lib/util';
+import {
+  calculateSineWave,
+  chaseMovement,
+  sineWavePhaseAt,
+  velocityTowards,
+} from '../lib/movements';
+import {
+  approach,
+  makeRandomPositiveOrNegative,
+  randomBetween,
+} from '../lib/util';
 import type { IEnemy, IGame, IProjectile, IRect } from '../types';
 import { Explosion1, Hit } from './sfx';
 
@@ -10,6 +19,43 @@ const ANIMATION_INTERVAL = 1000 / 12;
 const HITBOX_INSET = 0.15;
 // Enemies this far outside the left or right edge are removed
 const OFFSCREEN_MARGIN = 200;
+// The size of the bombs that the enemies shoot
+export const BOMB_WIDTH = 56;
+export const BOMB_HEIGHT = 54;
+
+/**
+ * Draws a glowing shield around an enemy. It blinks just before it goes off.
+ *
+ * @param context { CanvasRenderingContext2D } - canvas context
+ * @param enemy { IRect } - The enemy that has the shield
+ * @param timeLeft { number } - Milliseconds until the shield goes off
+ */
+export function drawShieldBubble(
+  context: CanvasRenderingContext2D,
+  enemy: IRect,
+  timeLeft: number
+) {
+  if (timeLeft < 500 && Math.floor(timeLeft / 80) % 2 === 0) return;
+
+  context.save();
+  context.globalCompositeOperation = 'lighter';
+  context.strokeStyle = 'rgb(90 200 255 / 80%)';
+  context.fillStyle = 'rgb(90 200 255 / 15%)';
+  context.lineWidth = Math.max(enemy.width / 17, 4);
+  context.beginPath();
+  context.ellipse(
+    enemy.x + enemy.width / 2,
+    enemy.y + enemy.height / 2,
+    enemy.width * 0.8,
+    enemy.height * 0.65,
+    0,
+    0,
+    2 * Math.PI
+  );
+  context.fill();
+  context.stroke();
+  context.restore();
+}
 
 // **************************************
 // Main enemy class that all enemies
@@ -39,6 +85,8 @@ export class Enemy implements IEnemy {
   hitFlashTimer: number;
   killFreeze: number;
   isBomb: boolean;
+  isBoss: boolean;
+  killScore: number;
   dropsPowerUp: boolean;
 
   constructor(protected readonly game: IGame) {
@@ -59,6 +107,8 @@ export class Enemy implements IEnemy {
     this.hitFlashTimer = 0; // The enemy is drawn brighter while this is above 0
     this.killFreeze = 0; // Milliseconds the game freezes when this enemy is killed
     this.isBomb = false; // Bombs are what the enemies shoot
+    this.isBoss = false;
+    this.killScore = 0; // Extra points for killing the enemy
     this.dropsPowerUp = true; // If the enemy can leave a power-up behind when it is killed
   }
 
@@ -98,6 +148,18 @@ export class Enemy implements IEnemy {
    */
   move(delta: number) {
     this.y += this.verticalSpeed * delta;
+  }
+
+  /**
+   * Places the enemy above the screen, where a level wants it to fly in.
+   *
+   * @param x { number } - The left edge of the enemy
+   * @param y { number } - The top edge of the enemy
+   */
+  placeAt(x: number, y: number) {
+    this.x = x;
+    this.xStart = x;
+    this.y = y;
   }
 
   /**
@@ -148,6 +210,20 @@ export class Enemy implements IEnemy {
   }
 
   /**
+   * Nothing damages the enemy while this is true.
+   */
+  get invulnerable(): boolean {
+    return false;
+  }
+
+  /**
+   * The points for each hit on the enemy: as many as it has lives left.
+   */
+  get hitScore(): number {
+    return this.lives;
+  }
+
+  /**
    * Makes the enemy shoot. The base enemy drops a bomb straight down.
    */
   shoot() {
@@ -158,7 +234,7 @@ export class Enemy implements IEnemy {
    * Whether the enemy stops a projectile without being damaged by it.
    */
   blocks(_projectile: IProjectile): boolean {
-    return false;
+    return this.invulnerable;
   }
 
   /**
@@ -182,14 +258,13 @@ export class Enemy implements IEnemy {
 // **************************************
 export class ScaryGeek extends Enemy {
   lives: number;
-  score: number;
   image: HTMLImageElement;
   direction: number;
 
   constructor(game: IGame) {
     super(game);
     this.speed = randomBetween(0.05, 0.1);
-    this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.level / 20;
+    this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.difficulty / 20;
     this.width = 68;
     this.height = 100;
     this.maxFrame = 23;
@@ -197,9 +272,8 @@ export class ScaryGeek extends Enemy {
     this.multisprite = true;
     this.image = images.scaryGeek;
     this.lives = 3;
-    this.score = this.lives;
     this.killFreeze = 40;
-    this.direction = Math.random() < 0.5 ? -1 : 1;
+    this.direction = makeRandomPositiveOrNegative(1);
   }
 
   // Chases the player while swaying from side to side
@@ -211,8 +285,8 @@ export class ScaryGeek extends Enemy {
       enemyY: this.y,
       speed: 2,
       delta: delta / 10,
-      xMultiply: 1 + this.game.level + this.game.gameSpeed,
-      yMultiply: 0.5 + this.game.level / 10 + this.game.gameSpeed,
+      xMultiply: 1 + this.game.difficulty + this.game.gameSpeed,
+      yMultiply: 0.5 + this.game.difficulty / 10 + this.game.gameSpeed,
       direction: this.direction,
     });
     this.x = x;
@@ -223,15 +297,20 @@ export class ScaryGeek extends Enemy {
 // **************************************
 // Enemy2 - BigEars
 // **************************************
+// The sine wave of BigEars is this much narrower than the screen
+const WAVE_MARGIN = 100;
+
 export class BigEars extends Enemy {
   lives: number;
-  score: number;
   image: HTMLImageElement;
+  // Where in its sine wave the enemy starts, in radians
+  phase: number;
 
   constructor(game: IGame) {
     super(game);
+    this.phase = randomBetween(0, 2 * Math.PI);
     this.speed = randomBetween(0.05, 0.1);
-    this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.level / 100;
+    this.verticalSpeed = randomBetween(0.02, 0.1) + this.game.difficulty / 100;
     this.width = 68;
     this.height = 120;
     this.maxFrame = 23;
@@ -239,7 +318,6 @@ export class BigEars extends Enemy {
     this.multisprite = true;
     this.image = images.bigEars;
     this.lives = 2;
-    this.score = this.lives;
     this.killFreeze = 30;
     this.canShoot = false;
   }
@@ -247,11 +325,28 @@ export class BigEars extends Enemy {
   // Falls down the screen in a wide sine wave
   move(delta: number) {
     this.y += (this.verticalSpeed + this.game.gameSpeed) * delta;
+    this.followWave();
+  }
+
+  // Sets x to where the sine wave is at the current y
+  followWave() {
     this.x = calculateSineWave({
       yPosition: this.y,
-      xStart: this.xStart,
-      viewportWidth: this.game.width - 100,
+      phase: this.phase,
+      viewportWidth: this.game.width - WAVE_MARGIN,
     });
+  }
+
+  // The wave is shifted so that it passes x when the enemy comes into view.
+  // Enemies that are placed behind each other then follow the same path.
+  placeAt(x: number, y: number) {
+    this.y = y;
+    this.phase = sineWavePhaseAt({
+      x,
+      yPosition: -this.height,
+      viewportWidth: this.game.width - WAVE_MARGIN,
+    });
+    this.followWave();
   }
 }
 
@@ -260,7 +355,6 @@ export class BigEars extends Enemy {
 // **************************************
 export class EnemyBomb extends Enemy {
   lives: number;
-  score: number;
   image: HTMLImageElement;
   velocityX: number;
 
@@ -285,14 +379,13 @@ export class EnemyBomb extends Enemy {
     this.y = enemyY;
     this.velocityX = velocity?.x ?? 0;
     this.verticalSpeed = velocity?.y ?? randomBetween(0.1, 0.4);
-    this.width = 56;
-    this.height = 54;
+    this.width = BOMB_WIDTH;
+    this.height = BOMB_HEIGHT;
     this.maxFrame = 23;
     this.frame = Math.floor(Math.random() * this.maxFrame);
     this.multisprite = false;
     this.image = images.enemyBomb;
     this.lives = 1;
-    this.score = this.lives;
     this.canShoot = false;
     this.isBomb = true;
     this.dropsPowerUp = false;
@@ -301,6 +394,11 @@ export class EnemyBomb extends Enemy {
   move(delta: number) {
     this.x += this.velocityX * delta;
     this.y += this.verticalSpeed * delta;
+
+    // A bomb that flies upwards is gone when it leaves the top of the screen
+    if (this.verticalSpeed < 0 && this.y < -this.height) {
+      this.markedForDeletion = true;
+    }
   }
 }
 
@@ -326,7 +424,7 @@ export class Diver extends Enemy {
     this.lives = 2;
     this.canShoot = false;
     this.killFreeze = 30;
-    this.verticalSpeed = 0.15 + this.game.level / 100;
+    this.verticalSpeed = 0.15 + this.game.difficulty / 100;
     this.phase = 'approach';
     this.aimTimer = 700;
     this.targetY = randomBetween(150, 500);
@@ -352,13 +450,15 @@ export class Diver extends Enemy {
 
   // Dives in a straight line towards where the player is right now
   startDive() {
-    const dx = this.game.player.x - this.x;
-    const dy = Math.max(this.game.player.y - this.y, 1);
-    const distance = Math.hypot(dx, dy);
-    const speed = 0.9 + this.game.level / 50;
+    const { player } = this.game;
+    const velocity = velocityTowards(
+      this,
+      { x: player.x, y: Math.max(player.y, this.y + 1) },
+      0.9 + this.game.difficulty / 50
+    );
 
-    this.diveVelocityX = (dx / distance) * speed;
-    this.diveVelocityY = (dy / distance) * speed;
+    this.diveVelocityX = velocity.x;
+    this.diveVelocityY = velocity.y;
     this.phase = 'dive';
   }
 }
@@ -384,9 +484,9 @@ export class Sniper extends Enemy {
     this.speed = 0.12;
     this.verticalSpeed = 0.15;
     this.shootTimer = randomBetween(1500, 3000);
-    this.shootInterval = Math.max(2800 - this.game.level * 100, 1200);
+    this.shootInterval = Math.max(2800 - this.game.difficulty * 100, 1200);
     this.targetY = randomBetween(120, 380);
-    this.direction = Math.random() < 0.5 ? -1 : 1;
+    this.direction = makeRandomPositiveOrNegative(1);
   }
 
   move(delta: number) {
@@ -405,18 +505,22 @@ export class Sniper extends Enemy {
     if (this.y < 0) return; // Not on the screen yet
 
     const { player } = this.game;
-    const startX = this.x + this.width / 2 - 28;
-    const startY = this.y + this.height / 2;
-    const dx = player.x + player.width / 2 - 28 - startX;
-    const dy = Math.max(player.y - startY, 1);
-    const distance = Math.hypot(dx, dy);
-    const speed = 0.45;
+    const start = {
+      x: this.x + (this.width - BOMB_WIDTH) / 2,
+      y: this.y + this.height / 2,
+    };
+    const target = {
+      x: player.x + (player.width - BOMB_WIDTH) / 2,
+      y: Math.max(player.y, start.y + 1),
+    };
 
     this.game.enemyWave.push(
-      new EnemyBomb(this.game, startX, startY, {
-        x: (dx / distance) * speed,
-        y: (dy / distance) * speed,
-      })
+      new EnemyBomb(
+        this.game,
+        start.x,
+        start.y,
+        velocityTowards(start, target, 0.45)
+      )
     );
   }
 }
@@ -466,30 +570,9 @@ export class CoolNerd extends Enemy {
   draw(context: CanvasRenderingContext2D) {
     super.draw(context);
 
-    if (!this.isShieldUp) return;
-
-    // The shield blinks just before it goes off
-    const timeLeft = SHIELD_ON_TIME - this.shieldTimer;
-    if (timeLeft < 500 && Math.floor(timeLeft / 80) % 2 === 0) return;
-
-    context.save();
-    context.globalCompositeOperation = 'lighter';
-    context.strokeStyle = 'rgb(90 200 255 / 80%)';
-    context.fillStyle = 'rgb(90 200 255 / 15%)';
-    context.lineWidth = 4;
-    context.beginPath();
-    context.ellipse(
-      this.x + this.width / 2,
-      this.y + this.height / 2,
-      this.width * 0.8,
-      this.height * 0.65,
-      0,
-      0,
-      2 * Math.PI
-    );
-    context.fill();
-    context.stroke();
-    context.restore();
+    if (this.isShieldUp) {
+      drawShieldBubble(context, this, SHIELD_ON_TIME - this.shieldTimer);
+    }
   }
 }
 

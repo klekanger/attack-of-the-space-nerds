@@ -1,6 +1,6 @@
 import { WEAPON_DURATION } from '../constants';
 import { images } from '../lib/assets';
-import { approach, randomBetween } from '../lib/util';
+import { approach, clamp, randomBetween } from '../lib/util';
 import type { IGame, IPlayer, IRect, WeaponType } from '../types';
 import { Spark } from './effects';
 import { LaserProjectile, PlayerProjectile } from './projectile';
@@ -198,12 +198,12 @@ export class Player implements IPlayer {
     const maxY = this.game.height - this.height - BOTTOM_MARGIN;
 
     if (this.x < minX || this.x > maxX) {
-      this.x = Math.min(Math.max(this.x, minX), maxX);
+      this.x = clamp(this.x, minX, maxX);
       this.speedX = 0;
     }
 
     if (this.y < minY || this.y > maxY) {
-      this.y = Math.min(Math.max(this.y, minY), maxY);
+      this.y = clamp(this.y, minY, maxY);
       this.speedY = 0;
     }
   }

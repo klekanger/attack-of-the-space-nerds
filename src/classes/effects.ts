@@ -54,13 +54,15 @@ export class Spark implements IEffect {
 
   draw(context: CanvasRenderingContext2D) {
     const remaining = Math.max(1 - this.age / this.life, 0);
+    // Keep the transparency that is already set, for example when the player blinks
+    const alpha = context.globalAlpha;
 
-    context.globalAlpha = remaining;
+    context.globalAlpha = alpha * remaining;
     context.fillStyle = this.color;
     context.beginPath();
     context.arc(this.x, this.y, this.radius * remaining, 0, 2 * Math.PI);
     context.fill();
-    context.globalAlpha = 1;
+    context.globalAlpha = alpha;
   }
 }
 

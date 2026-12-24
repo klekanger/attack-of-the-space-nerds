@@ -88,7 +88,6 @@ window.addEventListener('load', () => {
   function gameLoop(timestamp: number) {
     const elapsed = timestamp - (previousTimestamp ?? timestamp);
     previousTimestamp = timestamp;
-    game.fps = elapsed > 0 ? Math.round(1000 / elapsed) : 0;
 
     // Cap delta, so that nothing jumps across the screen after a long frame (for example when returning from another tab)
     const delta = Math.min(elapsed, MAX_DELTA);
@@ -121,26 +120,13 @@ window.addEventListener('load', () => {
       }
     }
 
-    // Clears all enemies and particles
-    if (
-      (gameMode === GameMode.DIETRANSITION || gameMode === GameMode.GAMEOVER) &&
-      game.enemyWave.length > 0
-    ) {
-      game.explodeAllEnemies();
-    }
-
     // The game stands still while paused, but is still drawn
     if (gameMode === GameMode.PAUSED) game.draw(context);
-
-    if (gameMode === GameMode.LEVELTRANSITION) {
-      game.update(delta);
-      if (context) game.draw(context);
-      game.levelTransition(delta);
-    }
 
     // We're playing - run update and render methods for normal gameplay
     if (
       gameMode === GameMode.PLAYING ||
+      gameMode === GameMode.LEVELTRANSITION ||
       gameMode === GameMode.DIETRANSITION ||
       gameMode === GameMode.GAMEOVER
     ) {

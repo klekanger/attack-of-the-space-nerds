@@ -1,3 +1,4 @@
+import { clamp } from '../lib/util';
 import type { IGame, IPowerUp, PowerUpType } from '../types';
 
 const FALL_SPEED = 0.12;
@@ -39,10 +40,7 @@ export class PowerUp implements IPowerUp {
   ) {
     this.width = SIZE;
     this.height = SIZE;
-    this.x = Math.min(
-      Math.max(centerX - SIZE / 2, 0),
-      this.game.width - this.width
-    );
+    this.x = clamp(centerX - SIZE / 2, 0, this.game.width - this.width);
     this.y = centerY - SIZE / 2;
     this.age = 0;
     this.markedForDeletion = false;

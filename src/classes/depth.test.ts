@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COMBO_WINDOW, WEAPON_DURATION } from '../constants';
-import { advance, createTestGame } from '../test/create-game';
+import { advance, createTestGame, holdWaves } from '../test/create-game';
 import { GameMode } from '../types';
 import {
   CoolNerd,
@@ -67,7 +67,7 @@ describe('combo', () => {
 
   it('ends when it takes too long between kills', () => {
     const game = createTestGame();
-    game.enemyWaveCounter = 0;
+    holdWaves(game);
     kill(game, 3);
     game.enemyWave = [];
 
@@ -136,7 +136,7 @@ describe('power-ups', () => {
   function collect(game: Game, type: PowerUp['type']) {
     const { player } = game;
     game.powerUps.push(new PowerUp(game, type, player.x + 50, player.y + 30));
-    game.enemyWaveCounter = 0;
+    holdWaves(game);
     game.enemyWave = [new EnemyBomb(game, 0, 0, { x: 0, y: 0 })]; // Keeps the wave going
     game.update(1);
   }
@@ -377,49 +377,5 @@ describe('new enemies', () => {
     expect(shot.isBomb).toBe(true);
     expect(shot.velocityX).toBeGreaterThan(0);
     expect(shot.verticalSpeed).toBeGreaterThan(0);
-  });
-});
-
-describe('enemy waves', () => {
-  it('only has the first enemy types at level 1', () => {
-    const game = createTestGame();
-
-    for (let wave = 0; wave < 50; wave++) game.addEnemyWave();
-
-    expect(
-      game.enemyWave.some(
-        (enemy) =>
-          enemy instanceof Diver ||
-          enemy instanceof CoolNerd ||
-          enemy instanceof Sniper
-      )
-    ).toBe(false);
-    expect(game.enemyWave.some((enemy) => enemy instanceof Meteor)).toBe(true);
-  });
-
-  it('has all enemy types at level 4, but never more than two Snipers in a wave', () => {
-    const game = createTestGame();
-    game.level = 4;
-    const seen = new Set<string>();
-
-    for (let wave = 0; wave < 100; wave++) {
-      game.enemyWave = [];
-      game.addEnemyWave();
-
-      for (const enemy of game.enemyWave) seen.add(enemy.constructor.name);
-
-      expect(
-        game.enemyWave.filter((enemy) => enemy instanceof Sniper).length
-      ).toBeLessThanOrEqual(2);
-    }
-
-    expect([...seen].toSorted()).toEqual([
-      'BigEars',
-      'CoolNerd',
-      'Diver',
-      'Meteor',
-      'ScaryGeek',
-      'Sniper',
-    ]);
   });
 });

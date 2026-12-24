@@ -6,7 +6,7 @@ describe('calculateSineWave', () => {
     for (let yPosition = -200; yPosition < 1600; yPosition += 7) {
       const x = calculateSineWave({
         yPosition,
-        xStart: 123,
+        phase: 123,
         viewportWidth: 860,
       });
 

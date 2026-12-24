@@ -1,26 +1,22 @@
 import { COMBO_WINDOW } from '../constants';
+import type { WorldDefinition } from '../levels/types';
+import { WORLDS } from '../levels/worlds';
 import { loadHighScore, saveHighScore } from '../lib/high-score';
 import { randomBetween } from '../lib/util';
 import {
   GameMode,
+  type IBanner,
   type IEffect,
   type IGame,
   type IRect,
   type PowerUpType,
 } from '../types';
 import { Background } from './background';
+import { type Boss } from './boss';
 import { Shockwave, Spark } from './effects';
-import {
-  BigEars,
-  CoolNerd,
-  Diver,
-  EnemyBomb,
-  Meteor,
-  ScaryGeek,
-  Sniper,
-  type Enemy,
-} from './enemy';
+import { EnemyBomb, type Enemy } from './enemy';
 import { InputHandler } from './input-handler';
+import { LevelRunner } from './level-runner';
 import { Particle } from './particle';
 import { Player } from './player';
 import { PowerUp } from './power-up';
@@ -28,7 +24,6 @@ import { Explosion1, PowerUpPickup } from './sfx';
 import { SplashScreen } from './splash-screen';
 import { Ui } from './ui';
 
-const NUM_OF_ENEMY_WAVES = 5;
 const SECONDS_BEFORE_IDLE = 20 * 1000;
 const SECONDS_DIE_TRANSITION = 2 * 1000;
 const SECONDS_LEVEL_TRANSITION = 2 * 1000;
@@ -51,7 +46,14 @@ const BOMB_FLASH_DURATION = 300;
 const KILLS_PER_MULTIPLIER = 3;
 const MAX_MULTIPLIER = 8;
 const POWER_UP_CHANCE = 0.12;
-const MAX_SNIPERS_PER_WAVE = 2;
+const LEVEL_BANNER_DURATION = 2500;
+// Points for completing a level, multiplied by the level number and the lives left
+const CLEAR_BONUS = 50;
+// The most debris a single hit throws out
+const MAX_HIT_PARTICLES = 50;
+// The debris when all enemies blow up at the same time
+const MAX_DEBRIS_PER_ENEMY = 250;
+const MAX_DEBRIS_IN_TOTAL = 800;
 
 // The power-ups an enemy can leave behind. A higher weight makes a type more common.
 const POWER_UP_WEIGHTS: Array<{ type: PowerUpType; weight: number }> = [
@@ -59,21 +61,6 @@ const POWER_UP_WEIGHTS: Array<{ type: PowerUpType; weight: number }> = [
   { type: 'laser', weight: 25 },
   { type: 'shield', weight: 25 },
   { type: 'bomb', weight: 20 },
-];
-
-// The enemies of a wave are picked from the types that have appeared at the current level.
-// A higher weight makes a type more common.
-const ENEMY_TYPES: Array<{
-  fromLevel: number;
-  weight: number;
-  create: (game: IGame) => Enemy;
-}> = [
-  { fromLevel: 1, weight: 3, create: (game) => new ScaryGeek(game) },
-  { fromLevel: 1, weight: 3, create: (game) => new BigEars(game) },
-  { fromLevel: 1, weight: 2, create: (game) => new Meteor(game) },
-  { fromLevel: 2, weight: 2, create: (game) => new Diver(game) },
-  { fromLevel: 3, weight: 2, create: (game) => new CoolNerd(game) },
-  { fromLevel: 4, weight: 1, create: (game) => new Sniper(game) },
 ];
 
 // Picks a random item, where items with a higher weight are picked more often
@@ -99,7 +86,9 @@ export class Game implements IGame {
   ui: Ui;
   keys: string[];
   enemyWave: Enemy[];
-  enemyWaveCounter: number;
+  levelRunner: LevelRunner;
+  banner: IBanner | undefined;
+  hasWon: boolean;
   particles: Particle[];
   effects: IEffect[];
   powerUps: PowerUp[];
@@ -110,13 +99,8 @@ export class Game implements IGame {
   isNewHighScore: boolean;
   sfxBomb: Explosion1;
   sfxPowerUp: PowerUpPickup;
-  gameSpeed: number;
   score: number;
   lives: number;
-  level: number;
-  levelTransitionTimer: number;
-  levelTransitionReset: number;
-  fps: number;
 
   #gameMode: GameMode;
   #audioEnabled: boolean;
@@ -133,7 +117,8 @@ export class Game implements IGame {
 
   constructor(
     public readonly canvas: HTMLCanvasElement,
-    public readonly context: CanvasRenderingContext2D | undefined
+    public readonly context: CanvasRenderingContext2D | undefined,
+    worlds: WorldDefinition[] = WORLDS
   ) {
     this.width = canvas.width;
     this.height = canvas.height;
@@ -144,7 +129,9 @@ export class Game implements IGame {
     this.inputHandler = new InputHandler(this);
     this.keys = [];
     this.enemyWave = [];
-    this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
+    this.levelRunner = new LevelRunner(this, worlds);
+    this.banner = undefined;
+    this.hasWon = false;
     this.particles = [];
     this.effects = [];
     this.powerUps = [];
@@ -155,13 +142,8 @@ export class Game implements IGame {
     this.isNewHighScore = false;
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
-    this.gameSpeed = INITIAL_GAMESPEED;
     this.score = 0;
     this.lives = 3;
-    this.level = 1;
-    this.levelTransitionTimer = 2000;
-    this.levelTransitionReset = this.levelTransitionTimer;
-    this.fps = 0;
 
     this.#gameMode = GameMode.INTRO;
     this.#audioEnabled = true;
@@ -216,25 +198,21 @@ export class Game implements IGame {
 
     this.updatePowerUps(delta);
 
-    // Add enemies to the game and detect collisions
-    if (this.enemyWave.length === 0 && this.#gameMode === GameMode.PLAYING) {
-      if (this.enemyWaveCounter > 0) {
-        this.addEnemyWave();
-        this.enemyWaveCounter--;
-      } else {
-        this.level++;
-        this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
-        this.gameSpeed += GAMESPEED_INCREASE;
-
-        // Set gameMode to level transition for 2 seconds
-        // and then back to playing
-        this.setTimedGameMode(
-          GameMode.LEVELTRANSITION,
-          SECONDS_LEVEL_TRANSITION,
-          GameMode.PLAYING
-        );
-      }
+    if (this.banner) {
+      this.banner.remaining -= delta;
+      if (this.banner.remaining <= 0) this.banner = undefined;
     }
+
+    // Everything the enemies have on the screen blows up when the player does
+    if (
+      this.#gameMode === GameMode.DIETRANSITION ||
+      this.#gameMode === GameMode.GAMEOVER
+    ) {
+      this.explodeAllEnemies();
+    }
+
+    // Send in the enemies of the level
+    if (this.#gameMode === GameMode.PLAYING) this.levelRunner.update(delta);
 
     this.updateEnemies(delta);
   }
@@ -259,6 +237,8 @@ export class Game implements IGame {
 
   // Moves the enemies, lets them shoot, and handles what they collide with
   updateEnemies(delta: number) {
+    const playerHitbox = this.player.hitbox;
+
     for (const enemy of this.enemyWave) {
       enemy.update(delta);
 
@@ -266,10 +246,11 @@ export class Game implements IGame {
         !this.player.isDestroyed &&
         !this.player.isInvincible &&
         !enemy.markedForDeletion &&
-        this.detectCollision(this.player.hitbox, enemy.hitbox)
+        this.detectCollision(playerHitbox, enemy.hitbox)
       ) {
         if (this.player.hasShield) this.breakShield(enemy);
         else this.loseLife(enemy);
+        if (this.#gameMode === GameMode.GAMEOVER) break; // The enemies are gone
       }
 
       // Detect projectile hits vs enemies
@@ -312,11 +293,7 @@ export class Game implements IGame {
     context.save();
     context.translate(this.#shakeOffset.x, this.#shakeOffset.y);
 
-    this.background.layer1.draw(context); // Background stars and galaxies
-    context.save();
-    context.globalAlpha = 0.4;
-    this.background.layer2.draw(context); // Foreground star field
-    context.restore();
+    this.background.draw(context);
 
     this.player.draw(context);
 
@@ -326,11 +303,11 @@ export class Game implements IGame {
 
     // Draw the bombs before the other enemies, so that the bombs appear underneath the enemies
     for (const enemy of this.enemyWave) {
-      if (!enemy.canShoot) enemy.draw(context); // Bombs are the only ones that can't shoot. Draw them first.
+      if (enemy.isBomb) enemy.draw(context);
     }
 
     for (const enemy of this.enemyWave) {
-      if (enemy.canShoot) enemy.draw(context); // Then the enemies on top of the bombs
+      if (!enemy.isBomb) enemy.draw(context);
     }
 
     for (const powerUp of this.powerUps) {
@@ -359,30 +336,6 @@ export class Game implements IGame {
   }
 
   /**
-   * Adds a random number of enemies to the game.
-   * The max number of enemies is based on the current level.
-   */
-  addEnemyWave() {
-    const enemyCount = Math.floor(randomBetween(1, this.level + 5)); // Random number of enemies
-
-    const enemyTypes = ENEMY_TYPES.filter(
-      (enemyType) => enemyType.fromLevel <= this.level
-    );
-    let snipers = 0;
-
-    for (let i = 0; i < enemyCount; i++) {
-      let enemy = pickWeighted(enemyTypes).create(this);
-
-      // Snipers stay on the screen until they are shot, so there can not be too many of them
-      if (enemy instanceof Sniper && ++snipers > MAX_SNIPERS_PER_WAVE) {
-        enemy = new ScaryGeek(this);
-      }
-
-      this.enemyWave.push(enemy);
-    }
-  }
-
-  /**
    * Takes a life from the player, who has crashed into an enemy or been hit by a bomb.
    *
    * @param enemy { Enemy } - What the player was hit by
@@ -391,18 +344,13 @@ export class Game implements IGame {
     this.createParticles(250, enemy); // Player collided with enemy
     this.explodePlayer();
     this.lives--;
-    this.enemyWaveCounter += 1;
+    this.levelRunner.restartWave();
     this.combo = 0;
     this.comboTimer = 0;
 
     if (this.lives < 1) {
       this.lives = 0;
-      this.updateHighScore();
-      this.setTimedGameMode(
-        GameMode.GAMEOVER,
-        SECONDS_BEFORE_IDLE,
-        GameMode.IDLE
-      );
+      this.endGame(false);
     } else {
       // Not completely dead yet...
       // Set the game mode to die transition for ? seconds
@@ -417,7 +365,7 @@ export class Game implements IGame {
       this.#respawnTimer = SECONDS_BEFORE_RESPAWN;
     }
 
-    enemy.markedForDeletion = true;
+    if (!enemy.isBoss) enemy.markedForDeletion = true;
   }
 
   /**
@@ -428,9 +376,14 @@ export class Game implements IGame {
   breakShield(enemy: Enemy) {
     this.player.hasShield = false;
     this.player.invincibleTimer = SECONDS_INVINCIBLE_AFTER_SHIELD;
-    enemy.markedForDeletion = true;
     enemy.playExplosionSound();
-    this.createExplosion(enemy, 1);
+
+    // A boss is not hurt by crashing into the shield
+    if (!enemy.isBoss) {
+      enemy.markedForDeletion = true;
+      this.createExplosion(enemy, 1);
+    }
+
     this.effects.push(
       new Shockwave(
         this.player.x + this.player.width / 2,
@@ -469,17 +422,19 @@ export class Game implements IGame {
 
   /**
    * Damages an enemy, and kills it if it has no lives left.
-   * Gives as many points as the enemy had lives.
+   * Gives points for the hit (for most enemies as many as the enemy had lives).
    *
    * @param enemy { Enemy } - The enemy that is hit
    * @param damage { number } - The number of lives the enemy loses
    */
   damageEnemy(enemy: Enemy, damage: number) {
+    if (enemy.invulnerable) return;
+
     enemy.playHitSound();
-    this.createParticles(enemy.lives * 10, enemy);
+    this.createParticles(Math.min(enemy.lives * 10, MAX_HIT_PARTICLES), enemy);
     enemy.hitFlashTimer = HIT_FLASH_DURATION;
 
-    this.addScore(enemy.lives);
+    this.addScore(enemy.hitScore);
     enemy.lives -= damage;
 
     if (enemy.lives < 1) this.killEnemy(enemy);
@@ -503,18 +458,24 @@ export class Game implements IGame {
       this.comboTimer = COMBO_WINDOW;
     }
 
+    this.addScore(enemy.killScore);
     enemy.onDestroyed();
 
     if (enemy.dropsPowerUp && Math.random() < POWER_UP_CHANCE) {
-      this.powerUps.push(
-        new PowerUp(
-          this,
-          pickWeighted(POWER_UP_WEIGHTS).type,
-          enemy.x + enemy.width / 2,
-          enemy.y + enemy.height / 2
-        )
-      );
+      this.dropPowerUp(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
     }
+  }
+
+  /**
+   * Adds a random power-up to the game.
+   *
+   * @param centerX { number } - Where the middle of the power-up is
+   * @param centerY { number } - Where the middle of the power-up is
+   */
+  dropPowerUp(centerX: number, centerY: number) {
+    this.powerUps.push(
+      new PowerUp(this, pickWeighted(POWER_UP_WEIGHTS).type, centerX, centerY)
+    );
   }
 
   /**
@@ -640,13 +601,11 @@ export class Game implements IGame {
     if (fullReset) {
       this.score = 0;
       this.lives = 3;
-      this.level = 1;
       this.bombs = INITIAL_BOMBS;
       this.isNewHighScore = false;
-      this.gameSpeed = INITIAL_GAMESPEED;
-      this.enemyWaveCounter = NUM_OF_ENEMY_WAVES;
-      this.levelTransitionTimer = this.levelTransitionReset;
+      this.hasWon = false;
       this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
+      this.startLevel(1);
     }
 
     this.enemyWave = [];
@@ -796,10 +755,31 @@ export class Game implements IGame {
     this.createParticles(Math.round(30 * size), target);
   }
 
+  // Removes the enemies and their shots with explosions. A boss stays until the game is over.
   explodeAllEnemies() {
-    for (const enemy of this.enemyWave) {
+    const enemies = this.enemyWave.filter(
+      (enemy) => !enemy.isBoss || this.#gameMode === GameMode.GAMEOVER
+    );
+    const shipCount = enemies.filter((enemy) => !enemy.isBomb).length;
+    // The debris is shared between the enemies, so that a full screen does not slow the game down
+    const debris = Math.min(
+      MAX_DEBRIS_PER_ENEMY,
+      Math.floor(MAX_DEBRIS_IN_TOTAL / Math.max(shipCount, 1))
+    );
+
+    for (const enemy of enemies) {
       enemy.markedForDeletion = true;
-      this.createParticles(250, enemy);
+
+      if (enemy.isBomb) {
+        this.createSparks(
+          enemy.x + enemy.width / 2,
+          enemy.y + enemy.height / 2,
+          6,
+          0.4
+        );
+      } else {
+        this.createParticles(debris, enemy);
+      }
     }
   }
 
@@ -816,30 +796,90 @@ export class Game implements IGame {
   }
 
   /**
-   * Show the level transition text (Level 1, Level 2, etc.)
+   * Starts a level: sets its background and speed, and shows its name.
+   * Can also be used from the browser console to jump to a level.
    *
-   * @param delta { number } - Time since last frame
+   * @param levelNumber { number } - The level to start, counted from 1 across all worlds
+   * @param extraText { string } - A text to show under the name of the level
    */
-  levelTransition(delta: number) {
-    if (!this.context) return;
+  startLevel(levelNumber: number, extraText = '') {
+    this.levelRunner.start(levelNumber);
+    this.enemyWave = [];
 
-    this.levelTransitionTimer -= delta;
+    const { world, level, levelInWorld } = this.levelRunner.current;
+    this.background.setTheme(world);
+    this.showBanner({
+      title: `World ${this.levelRunner.label}`,
+      subtitle:
+        levelInWorld === 1 ? `${world.name}: ${level.name}` : level.name,
+      extraText,
+      duration: LEVEL_BANNER_DURATION,
+    });
+  }
 
-    const alpha = this.levelTransitionTimer / 2000;
-    const yPos = this.height - (this.levelTransitionTimer / 2000) * this.height;
+  /**
+   * Ends the game, and returns to the intro screen after a while.
+   *
+   * @param hasWon { boolean } - True when the last level is completed, false when the last life is lost
+   */
+  endGame(hasWon: boolean) {
+    this.hasWon = hasWon;
+    this.updateHighScore();
+    this.setTimedGameMode(
+      GameMode.GAMEOVER,
+      SECONDS_BEFORE_IDLE,
+      GameMode.IDLE
+    );
+  }
 
-    if (this.levelTransitionTimer > 0) {
-      this.context.save();
+  /**
+   * Ends the level with a bonus, and moves on to the next level after a short break.
+   * The game is won when there are no more levels.
+   */
+  completeLevel() {
+    const bonus = CLEAR_BONUS * this.level * this.lives;
+    this.score += bonus;
 
-      this.context.fillStyle = `rgba(215 171 65 / ${alpha})`;
-      this.context.font = "60px 'Press Start 2P'";
-      this.context.textAlign = 'center';
-      this.context.fillText(`Level ${this.level}`, this.width / 2, yPos);
-
-      this.context.restore();
-    } else {
-      this.levelTransitionTimer = this.levelTransitionReset;
+    if (this.level >= this.levelRunner.levelCount) {
+      this.endGame(true);
+      return;
     }
+
+    this.startLevel(this.level + 1, `Clear bonus +${bonus}`);
+    this.setTimedGameMode(
+      GameMode.LEVELTRANSITION,
+      SECONDS_LEVEL_TRANSITION,
+      GameMode.PLAYING
+    );
+  }
+
+  /**
+   * Shows a text in the middle of the screen for a while.
+   *
+   * @param banner { object } - The texts, and how long to show them (in milliseconds)
+   */
+  showBanner(banner: Omit<IBanner, 'remaining'>) {
+    this.banner = { ...banner, remaining: banner.duration };
+  }
+
+  // A little extra speed for some enemies, that goes up with every level
+  get gameSpeed(): number {
+    return INITIAL_GAMESPEED + (this.level - 1) * GAMESPEED_INCREASE;
+  }
+
+  // The level that is played, counted from 1 across all worlds
+  get level(): number {
+    return this.levelRunner.levelNumber;
+  }
+
+  // How fast and aggressive the enemies of the current level are
+  get difficulty(): number {
+    return this.levelRunner.current.level.difficulty;
+  }
+
+  // The boss that is on the screen, if any
+  get boss(): Boss | undefined {
+    return this.enemyWave.find((enemy): enemy is Boss => enemy.isBoss);
   }
 
   get gameMode(): GameMode {

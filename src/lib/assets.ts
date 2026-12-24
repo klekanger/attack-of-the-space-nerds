@@ -14,6 +14,7 @@ import playerLeftUrl from '../artwork/playerLeft.png';
 import playerRightUrl from '../artwork/playerRight.png';
 import scaryGeekUrl from '../artwork/scaryGeek.png';
 import shieldUrl from '../artwork/shield.png';
+import backgroundDeepSpaceUrl from '../artwork/space-background-tall.webp';
 
 function createImage(source: string): HTMLImageElement {
   const image = new Image();
@@ -41,6 +42,7 @@ export const images = {
   shield: createImage(shieldUrl),
   backgroundGalaxy: createImage(backgroundGalaxyUrl),
   backgroundStars: createImage(backgroundStarsUrl),
+  backgroundDeepSpace: createImage(backgroundDeepSpaceUrl),
   splash: createImage(splashUrl),
 };
 
