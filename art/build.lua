@@ -1,12 +1,12 @@
 -- Draws all the artwork for the game.
--- Run it with `npm run art`. To draw only some files: `npm run art -- ships enemies`
+-- Run it with `pnpm run art`. To draw only some files: `npm run art -- ships enemies`
 --
 -- Each file in art/sprites draws one group of pictures. The results are saved
 -- as Aseprite files in art/aseprite (to look at or edit by hand), and as PNG
 -- sprite sheets in src/artwork/pixel (what the game loads).
 
 local root = app.params.root
-if not root then error('Run this with: npm run art') end
+if not root then error('Run this with: pnpm run art') end
 
 P = dofile(app.fs.joinPath(root, 'art', 'lib', 'pixel.lua'))
 P.root = root

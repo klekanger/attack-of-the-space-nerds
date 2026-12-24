@@ -1,7 +1,7 @@
 import manifest from '../artwork/pixel/sprites.json';
 import { PIXEL_SCALE } from '../constants';
 
-// The pixel art is drawn by the scripts in the art folder (`npm run art`),
+// The pixel art is drawn by the scripts in the art folder (`pnpm run art`),
 // which also write the sizes and frame counts to sprites.json
 const spriteUrls = import.meta.glob<string>('../artwork/pixel/*.png', {
   eager: true,
