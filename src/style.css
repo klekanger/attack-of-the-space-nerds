@@ -46,7 +46,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(117 212 125 / 50%);
+  background-color: rgb(117 212 125 / 50%);
   border-radius: 4px;
 }
 
@@ -62,7 +62,7 @@ body {
   width: fit-content;
   text-align: center;
   height: 100%;
-  color: rgba(251 235 78 / 100%);
+  color: rgb(251 235 78 / 100%);
   z-index: 10;
   margin: auto;
   padding-bottom: 8rem;
@@ -72,9 +72,10 @@ body {
 }
 
 .title-text {
-  background-color: rgba(10 10 10 / 50%);
   padding: 1rem;
-  border-radius: 8px;
+
+  /* A hard shadow keeps the text readable on the space background */
+  text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
   font-size: calc(12px + 2vw);
 }
 
@@ -85,7 +86,7 @@ body {
   font-family: 'Press Start 2P', cursive;
   font-size: 20px;
   border-radius: 8px;
-  background-color: rgba(26 44 42 / 90%);
+  background-color: rgb(26 44 42 / 90%);
   color: #eff70b;
   border: 2px solid #f2f59a;
   z-index: 10;
@@ -151,9 +152,8 @@ body {
   margin: auto;
   margin-bottom: 10px;
   text-decoration: none;
-  background-color: rgba(10 10 10 / 50%);
   padding: 1rem;
-  border-radius: 8px;
+  text-shadow: 2px 2px 0 rgb(11 11 26);
 }
 
 .credit-text-large > a {
@@ -184,16 +184,14 @@ body {
   color: #e0aa67;
 }
 
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .title {
     padding-bottom: 0;
     width: 100%;
   }
 
   .title-text {
-    background-color: rgba(10 10 10 / 50%);
     padding: 1rem;
-    border-radius: 8px;
     font-size: calc(15px + 2vw);
   }
 

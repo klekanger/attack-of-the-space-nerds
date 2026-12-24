@@ -1,7 +1,11 @@
 /** @type {import('vite').UserConfig} */
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
   build: {
     minify: 'terser',
     terserOptions: {

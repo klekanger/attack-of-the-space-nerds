@@ -113,3 +113,11 @@ export class PlayerExplosion {
     );
   }
 }
+
+export class PowerUpPickup {
+  play() {
+    zzfx(
+      ...[, , 520, 0.02, 0.08, 0.2, 1, 1.5, , , 300, 0.06, , , , , , 0.7, 0.03]
+    );
+  }
+}

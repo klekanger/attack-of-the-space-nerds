@@ -7,29 +7,28 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .ts,.tsx",
-    "test": "xo --prettier --space"
+    "lint": "xo && prettier --check src \"*.{js,cjs,json,md,html}\"",
+    "format": "prettier --write src \"*.{js,cjs,json,md,html}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "tsc && npm run lint && npm test",
+    "art": "art/build.sh"
   },
   "devDependencies": {
-    "dependency-cruiser": "^12.10.0",
-    "eslint-config-xo": "^0.43.1",
-    "eslint-plugin-import": "^2.27.5",
-    "prettier-plugin-organize-imports": "^3.2.2",
-    "stylelint": "^15.1.0",
-    "stylelint-config-standard": "^30.0.1",
-    "terser": "^5.16.8",
-    "typescript": "^4.6.4",
-    "vite": "^4.1.1",
-    "xo": "^0.54.2"
+    "dependency-cruiser": "^18.9.1",
+    "jsdom": "^31.3.0",
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
+    "terser": "^5.51.4",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "xo": "^5.0.1"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "^6.3.0",
-    "@typescript-eslint/eslint-plugin": "^5.52.0",
-    "@typescript-eslint/parser": "^5.52.0",
-    "eslint": "^8.34.0",
-    "eslint-config-prettier": "^8.6.0",
-    "eslint-plugin-jsx-a11y": "^6.7.1",
-    "prettier": "^2.8.4",
-    "zzfx": "^1.1.8"
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "prettier": "^3.10.3",
+    "zzfx": "^1.4.0"
   }
 }

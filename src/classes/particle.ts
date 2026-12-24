@@ -1,38 +1,65 @@
 import { randomBetween } from '../lib/util';
 import type { IGame, IParticle } from '../types';
 
+// Particle speeds and fading were tuned per frame on a 60 Hz screen
+const MS_PER_TUNED_FRAME = 1000 / 60;
+const ALPHA_FADE_PER_TUNED_FRAME = 0.01;
+
+const COLOR_PALETTE = [
+  { r: 36, g: 18, b: 42 },
+  { r: 78, g: 36, b: 42 },
+  { r: 252, g: 178, b: 96 },
+  { r: 253, g: 238, b: 152 },
+];
+
 export class Particle implements IParticle {
   x: number;
   y: number;
   radius: number;
   speed: number;
   direction: number;
+  velocityX: number;
+  velocityY: number;
   markedForDeletion: boolean;
   color: string;
-  colorPalette: Array<{ r: number; g: number; b: number }>;
   currentAlpha: number;
 
-  constructor(private readonly game: IGame, x: number, y: number) {
+  constructor(
+    private readonly game: IGame,
+    x: number,
+    y: number
+  ) {
     this.x = x || Math.round(Math.random() * game.width);
     this.y = y || Math.round(Math.random() * game.height);
     this.radius = Math.ceil(Math.random() * 10);
     this.speed = (Math.ceil(Math.random() * 40) + 10) ** 0.7 * 0.5;
     this.direction = Math.round(Math.random() * 360);
+    const { x: velocityX, y: velocityY } = this.calculateVelocity();
+    this.velocityX = velocityX;
+    this.velocityY = velocityY;
     this.markedForDeletion = false;
-    this.colorPalette = [
-      { r: 36, g: 18, b: 42 },
-      { r: 78, g: 36, b: 42 },
-      { r: 252, g: 178, b: 96 },
-      { r: 253, g: 238, b: 152 },
-    ];
     this.color = this.colorVariation(this.randomColor());
     this.currentAlpha = 1;
   }
 
-  update() {
-    // Check if particle is still within the canvas
-    // If not, mark it for deletion
+  /**
+   * Moves and fades the particle. Scaled by delta, so that explosions look the same on all screen refresh rates.
+   *
+   * @param delta { number } - Time since last frame
+   */
+  update(delta: number) {
+    const frames = delta / MS_PER_TUNED_FRAME;
+
+    this.x += this.velocityX * frames;
+    this.y += this.velocityY * frames;
+    this.currentAlpha = Math.max(
+      this.currentAlpha - ALPHA_FADE_PER_TUNED_FRAME * frames,
+      0
+    );
+
+    // Mark the particle for deletion when it has faded away or left the canvas
     if (
+      this.currentAlpha <= 0 ||
       this.x < 0 ||
       this.x > this.game.width ||
       this.y < 0 ||
@@ -40,39 +67,22 @@ export class Particle implements IParticle {
     ) {
       this.markedForDeletion = true;
     }
-
-    this.updateParticleModel(this);
   }
 
   /**
-   * Update the particles x and y coordinates based on its direction and speed
+   * Calculate the particles velocity (pixels per 60 Hz frame) based on its direction and speed.
+   * The velocity never changes, so this only runs once.
    */
-  updateParticleModel(particle: IParticle) {
+  calculateVelocity() {
     const angle = 180 - (this.direction + 90);
+    const horizontal =
+      (this.speed * Math.sin(this.direction)) / Math.sin(this.speed);
+    const vertical = (this.speed * Math.sin(angle)) / Math.sin(this.speed);
 
-    if (particle.direction > 0 && particle.direction < 180) {
-      particle.x +=
-        (particle.speed * Math.sin(particle.direction)) /
-        Math.sin(particle.speed);
-    } else {
-      particle.x -=
-        (particle.speed * Math.sin(particle.direction)) /
-        Math.sin(particle.speed);
-    }
-
-    if (particle.direction > 90 && particle.direction < 270) {
-      particle.y +=
-        (particle.speed * Math.sin(angle)) / Math.sin(particle.speed);
-    } else {
-      particle.y -=
-        (particle.speed * Math.sin(angle)) / Math.sin(particle.speed);
-    }
-
-    if (this.currentAlpha > 0) {
-      this.currentAlpha = Math.max(this.currentAlpha - 0.01, 0);
-    }
-
-    return particle;
+    return {
+      x: this.direction > 0 && this.direction < 180 ? horizontal : -horizontal,
+      y: this.direction > 90 && this.direction < 270 ? vertical : -vertical,
+    };
   }
 
   colorVariation(color: { r: number; g: number; b: number }, variation = 50) {
@@ -85,9 +95,7 @@ export class Particle implements IParticle {
   }
 
   randomColor() {
-    return this.colorPalette[
-      Math.floor(Math.random() * this.colorPalette.length)
-    ];
+    return COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
   }
 
   draw(context: CanvasRenderingContext2D) {

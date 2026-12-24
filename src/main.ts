@@ -4,21 +4,31 @@ import { Game } from './classes/game';
 import { introScreenHtml } from './html/intro';
 import { preIntroScreenHtml } from './html/pre-intro';
 import { FA_AUDIO_OFF, FA_AUDIO_ON } from './html/speaker-symbols';
+import { loadImages } from './lib/assets';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
 
-window.addEventListener('load', function () {
+// Longest time (in milliseconds) the game moves forward in one frame
+const MAX_DELTA = 50;
+
+window.addEventListener('load', () => {
   // Set up main game canvas
   const canvas: HTMLCanvasElement = document.querySelector('#canvas1')!;
   const context = canvas.getContext('2d')!;
   canvas.width = 960;
   canvas.height = 1600;
+  // The artwork is pixel art, which must be enlarged without being blurred.
+  // This has to be set after the size, because changing the size resets it.
+  context.imageSmoothingEnabled = false;
 
   // Create game instance
   // Almost all game logic is contained in the Game class
   const game = new Game(canvas, context);
   // Start on the pre-intro-screen so that the user can interact with the page to be able to start the music
   game.gameMode = GameMode.INTRO;
+
+  // Makes it possible to inspect and change the game from the browser console during development
+  if (import.meta.env.DEV) Object.assign(globalThis, { game });
 
   // Show the pre-intro screen with audio/no audio buttons
   const introPlaceholder: HTMLElement = document.querySelector('#intro')!;
@@ -73,27 +83,28 @@ window.addEventListener('load', function () {
     });
   });
 
-  let previousTimeStamp = 0;
-  let delta = 0;
+  let previousTimestamp: number | undefined;
 
   // *******************
   // Game animation loop
   // *******************
   function gameLoop(timestamp: number) {
-    delta = timestamp - previousTimeStamp;
-    previousTimeStamp = timestamp;
-    game.fps = Math.round(1000 / delta);
+    const elapsed = timestamp - (previousTimestamp ?? timestamp);
+    previousTimestamp = timestamp;
 
-    const gameMode = game.gameMode;
+    // Cap delta, so that nothing jumps across the screen after a long frame (for example when returning from another tab)
+    const delta = Math.min(elapsed, MAX_DELTA);
+
+    const { gameMode } = game;
 
     // Show pre-intro screen - the user can choose to play with or without audio
-    if (gameMode === 'INTRO' && context) {
+    if (gameMode === GameMode.INTRO) {
       game.splashScreen.update(delta);
       game.splashScreen.draw(context);
     }
 
     // Show intro screen
-    if (gameMode === 'IDLE' && context) {
+    if (gameMode === GameMode.IDLE) {
       game.splashScreen.update(delta);
       game.splashScreen.draw(context);
 
@@ -112,22 +123,15 @@ window.addEventListener('load', function () {
       }
     }
 
-    if (gameMode === 'DIETRANSITION' || gameMode === 'GAMEOVER') {
-      // Clears all enemies and particles
-      if (game.enemyWave.length > 0) game.explodeAllEnemies();
-    }
-
-    if (gameMode === 'LEVELTRANSITION') {
-      game.update(delta);
-      if (context) game.draw(context);
-      game.levelTransition(delta);
-    }
+    // The game stands still while paused, but is still drawn
+    if (gameMode === GameMode.PAUSED) game.draw(context);
 
     // We're playing - run update and render methods for normal gameplay
     if (
-      gameMode === 'PLAYING' ||
-      gameMode === 'DIETRANSITION' ||
-      gameMode === 'GAMEOVER'
+      gameMode === GameMode.PLAYING ||
+      gameMode === GameMode.LEVELTRANSITION ||
+      gameMode === GameMode.DIETRANSITION ||
+      gameMode === GameMode.GAMEOVER
     ) {
       if (!introMusic.paused) introMusic.pause();
 
@@ -139,6 +143,8 @@ window.addEventListener('load', function () {
     requestAnimationFrame(gameLoop);
   }
 
-  // Initial call to gameLoop
-  gameLoop(0);
+  // Start the game loop when all images are ready to draw
+  void loadImages().then(() => {
+    requestAnimationFrame(gameLoop);
+  });
 });

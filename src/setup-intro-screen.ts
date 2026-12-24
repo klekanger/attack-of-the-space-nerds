@@ -1,6 +1,6 @@
 import { FA_AUDIO_OFF, FA_AUDIO_ON } from './html/speaker-symbols';
 import { isMobile } from './lib/util';
-import { GameMode, type ISetupIntroScreen } from './types';
+import { type ISetupIntroScreen } from './types';
 
 /**
  * Sets up the intro screen HTML and music, passed in as arguments.
@@ -55,6 +55,6 @@ export function setupIntroScreen({
 
   playButton.addEventListener('click', () => {
     introPlaceholder.innerHTML = '';
-    game.gameMode = GameMode.PLAYING;
+    game.initGame(true); // Starts a new game from the first level
   });
 }
