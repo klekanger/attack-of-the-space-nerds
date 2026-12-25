@@ -9,6 +9,10 @@ import { RemoteController } from './remote/remote-controller';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
 
+// A phone held sideways: a touch screen that is wider than it is high, and too low for a tablet
+const SIDEWAYS_PHONE =
+  '(orientation: landscape) and (pointer: coarse) and (height <= 500px)';
+
 // Longest time (in milliseconds) the game moves forward in one frame
 const MAX_DELTA = 50;
 
@@ -36,6 +40,18 @@ window.addEventListener('load', () => {
     game,
     document.querySelector('#touch-controls')!
   );
+
+  // The game does not fit on a phone held sideways, and a page can not stop the phone from turning.
+  // So pause, and ask the player to turn it back.
+  const rotateNotice: HTMLElement = document.querySelector('#rotate-notice')!;
+  const sidewaysPhone = matchMedia(SIDEWAYS_PHONE);
+  const showRotateNotice = () => {
+    rotateNotice.hidden = !sidewaysPhone.matches;
+    if (sidewaysPhone.matches) game.pause();
+  };
+
+  sidewaysPhone.addEventListener('change', showRotateNotice);
+  showRotateNotice();
 
   // A phone can be used as controller. It can also start a game from the intro screen.
   const remote = new RemoteController(game, () => {

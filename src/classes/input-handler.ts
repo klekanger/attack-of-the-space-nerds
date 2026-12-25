@@ -129,12 +129,12 @@ export class InputHandler implements IInputHandler {
     document.addEventListener('touchcancel', endTouch);
   }
 
-  // The intro screen and the buttons on the page handle their own touches
+  // The intro screen and the buttons on the page handle their own touches, and the notice to rotate the phone takes none
   ignoresTouch(event: TouchEvent): boolean {
     return (
       this.game.gameMode === GameMode.IDLE ||
       (event.target instanceof Element &&
-        event.target.closest('button') !== null)
+        event.target.closest('button, #rotate-notice') !== null)
     );
   }
 
