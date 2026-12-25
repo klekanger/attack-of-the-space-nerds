@@ -1,9 +1,9 @@
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
+import { IntroMusic } from './classes/intro-music';
 import { introScreenHtml } from './html/intro';
-import { preIntroScreenHtml } from './html/pre-intro';
-import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { loadImages } from './lib/assets';
+import { loadAudioEnabled } from './lib/audio-setting';
 import { RemoteController } from './remote/remote-controller';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
@@ -24,12 +24,12 @@ window.addEventListener('load', () => {
   // Create game instance
   // Almost all game logic is contained in the Game class
   const game = new Game(canvas, context);
-  // Start on the pre-intro-screen so that the user can interact with the page to be able to start the music
-  game.gameMode = GameMode.INTRO;
+  // Start on the intro screen, with the sound setting from the last visit
+  game.gameMode = GameMode.IDLE;
+  game.audioEnabled = loadAudioEnabled();
 
-  // Show the pre-intro screen with audio/no audio buttons
   const introPlaceholder: HTMLElement = document.querySelector('#intro')!;
-  introPlaceholder.innerHTML = preIntroScreenHtml;
+  const introMusic = new IntroMusic(startScreenMusic);
 
   // A phone can be used as controller. It can also start a game from the intro screen.
   const remote = new RemoteController(game, () => {
@@ -38,58 +38,8 @@ window.addEventListener('load', () => {
   });
 
   // Makes it possible to inspect and change the game from the browser console during development
-  if (import.meta.env.DEV) Object.assign(globalThis, { game, remote });
-
-  const container: HTMLElement = document.querySelector('#container')!;
-  if (container) {
-    container.style.width = `${canvas.clientWidth}px`;
-    container.style.height = `${canvas.clientHeight}px`;
-  }
-
-  const startWithAudioBtn: HTMLButtonElement =
-    document.querySelector('#btn-audio-yes')!;
-  const startWithNoAudioBtn: HTMLButtonElement =
-    document.querySelector('#btn-audio-no')!;
-
-  // Initialize intro screen music
-  const introMusic = new Audio();
-  introMusic.src = startScreenMusic;
-  introMusic.loop = true;
-
-  // Event listener for play with AUDIO button
-  startWithAudioBtn.addEventListener('click', () => {
-    const audioToggleButton: HTMLElement =
-      document.querySelector('#speaker-symbol')!;
-    audioToggleButton.innerHTML = SPEAKER_ON;
-    game.audioEnabled = true;
-    game.gameMode = GameMode.IDLE;
-    game.audioEnabled = true;
-    setupIntroScreen({
-      introPlaceholder,
-      introMusic,
-      introScreenHtml,
-      game,
-      remote,
-    });
-  });
-
-  // Event listener for play with NO AUDIO button
-  startWithNoAudioBtn.addEventListener('click', () => {
-    const audioToggleButton: HTMLElement =
-      document.querySelector('#speaker-symbol')!;
-    audioToggleButton.innerHTML = SPEAKER_OFF;
-    game.audioEnabled = false;
-
-    game.gameMode = GameMode.IDLE;
-    game.audioEnabled = false;
-    setupIntroScreen({
-      introPlaceholder,
-      introMusic,
-      introScreenHtml,
-      game,
-      remote,
-    });
-  });
+  if (import.meta.env.DEV)
+    Object.assign(globalThis, { game, remote, introMusic });
 
   let previousTimestamp: number | undefined;
 
@@ -106,21 +56,14 @@ window.addEventListener('load', () => {
     const { gameMode } = game;
 
     remote.update(elapsed);
-
-    // Show pre-intro screen - the user can choose to play with or without audio
-    if (gameMode === GameMode.INTRO) {
-      game.splashScreen.update(delta);
-      game.splashScreen.draw(context);
-    }
+    introMusic.update(delta);
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {
       game.splashScreen.update(delta);
       game.splashScreen.draw(context);
 
-      if (introMusic.paused && game.audioEnabled) {
-        void introMusic.play();
-      }
+      if (game.audioEnabled) introMusic.play();
 
       // WHen returning to the intro screen from game play, we need to set up the intro screen again
       if (introPlaceholder.innerHTML === '') {
@@ -145,7 +88,7 @@ window.addEventListener('load', () => {
       gameMode === GameMode.DIETRANSITION ||
       gameMode === GameMode.GAMEOVER
     ) {
-      if (!introMusic.paused) introMusic.pause();
+      introMusic.pause();
 
       game.update(delta);
       if (context) game.draw(context);

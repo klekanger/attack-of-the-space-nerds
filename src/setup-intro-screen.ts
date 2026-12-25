@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
+import { saveAudioEnabled } from './lib/audio-setting';
 import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
 import { type IRemoteController, type ISetupIntroScreen } from './types';
@@ -68,7 +69,7 @@ function setupPhoneController(remote: IRemoteController) {
  *
  * @param {ISetupIntroScreen} options - An object containing the following properties:
  * @param {HTMLElement} options.introPlaceholder - The HTML element where the intro screen will be displayed.
- * @param {HTMLAudioElement} options.introMusic - The audio element for the intro music.
+ * @param {IIntroMusic} options.introMusic - Plays the music of the intro screen.
  * @param {string} options.introScreenHtml - The HTML string for the intro screen.
  * @param {Game} options.game - The game instance.
  * @param {IRemoteController} options.remote - The connection to a phone that is used as controller.
@@ -120,17 +121,16 @@ export function setupIntroScreen({
     document.querySelector('#speaker-symbol')!;
   audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
 
-  if (game.audioEnabled) {
-    void introMusic.play();
-  }
+  if (game.audioEnabled) introMusic.play();
 
   // Add event listener to audio toggle button
   audioToggleButton.addEventListener('click', () => {
     game.audioEnabled = !game.audioEnabled;
+    saveAudioEnabled(game.audioEnabled);
     audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
 
     if (game.audioEnabled) {
-      void introMusic.play();
+      introMusic.play();
     } else {
       introMusic.pause();
     }

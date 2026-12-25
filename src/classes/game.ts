@@ -168,7 +168,7 @@ export class Game implements IGame {
     this.score = 0;
     this.lives = INITIAL_LIVES;
 
-    this.#gameMode = GameMode.INTRO;
+    this.#gameMode = GameMode.IDLE;
     this.#audioEnabled = true;
     this.#modeTimer = undefined;
     this.#respawnTimer = 0;

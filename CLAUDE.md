@@ -31,8 +31,7 @@ Tests sit next to the code as `*.test.ts` and run in jsdom, with no canvas conte
 
 **Game modes.** `game.gameMode` is a state machine that `main.ts` branches on each frame:
 
-- `INTRO`: audio/no-audio choice, needed so a user click unlocks audio playback
-- `IDLE`: intro screen with music
+- `IDLE`: intro screen with music. The game starts here.
 - `PLAYING`
 - `PAUSED`: only entered from `PLAYING` (P, Escape or the window losing focus); the game is drawn but not updated
 - `DIETRANSITION` / `LEVELTRANSITION`: return to `PLAYING` after 2 seconds
@@ -77,4 +76,4 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Coordinates.** The canvas is a fixed 960x1600 and is scaled by CSS. Convert pointer positions with `InputHandler.getMousePosition`. Touch input works by writing the equivalent key names to `game.keys`. Resizing the window during play is a known problem.
 
-**Sound.** Effects in `src/classes/sfx.ts` are ZzFX parameter arrays with intentional holes; leave the empty slots alone. Callers check `game.audioEnabled` before playing.
+**Sound.** Effects in `src/classes/sfx.ts` are ZzFX parameter arrays with intentional holes; leave the empty slots alone. Callers check `game.audioEnabled` before playing. The speaker button on the intro screen changes it, and the choice is saved (`src/lib/audio-setting.ts`). A browser refuses to play sound before the player has clicked, tapped or pressed a key on the page, so `IntroMusic` (`src/classes/intro-music.ts`) starts the intro music at the first interaction when it was refused, and fades it in; do not add a screen that asks for a click.
