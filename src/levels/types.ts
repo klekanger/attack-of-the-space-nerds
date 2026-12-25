@@ -1,9 +1,19 @@
 // The types that levels are described with. The levels themselves are in worlds.ts.
 
 export type EnemyName =
-  'scaryGeek' | 'bigEars' | 'meteor' | 'diver' | 'coolNerd' | 'sniper';
+  | 'scaryGeek'
+  | 'bigEars'
+  | 'meteor'
+  | 'diver'
+  | 'coolNerd'
+  | 'sniper'
+  | 'bug'
+  | 'turret'
+  | 'glitch'
+  | 'mine';
 
-export type BossName = 'megaGeek' | 'lordBigEars' | 'captainCool';
+export type BossName =
+  'megaGeek' | 'lordBigEars' | 'captainCool' | 'sysadmin' | 'professorParadox';
 
 /**
  * How the enemies of a group are placed when they fly in from the top:
@@ -41,7 +51,8 @@ export type LevelDefinition = {
   boss?: BossName;
 };
 
-export type BackgroundName = 'geekBelt' | 'nerdNebula' | 'mothership';
+export type BackgroundName =
+  'geekBelt' | 'nerdNebula' | 'mothership' | 'serverFarm' | 'blackHole';
 
 export type WorldDefinition = {
   name: string;

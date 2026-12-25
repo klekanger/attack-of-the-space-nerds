@@ -1,4 +1,5 @@
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
+import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
 import { type ISetupIntroScreen } from './types';
 
@@ -30,6 +31,26 @@ export function setupIntroScreen({
   const playButton: HTMLButtonElement = document.querySelector('#btn-play')!;
 
   playButton.textContent = isMobile() ? 'Tap to Play' : 'Click to Play';
+
+  // One button for each difficulty. The one that is chosen is remembered until the next visit.
+  const skillButtons: HTMLElement = document.querySelector('#skill-buttons')!;
+  game.skill = loadSkill();
+
+  for (const name of SKILL_NAMES) {
+    const button = document.createElement('button');
+    button.className = 'btn-skill';
+    button.textContent = SKILLS[name].label;
+    button.setAttribute('aria-pressed', String(name === game.skill));
+    button.addEventListener('click', () => {
+      game.skill = name;
+      saveSkill(name);
+
+      for (const other of skillButtons.children) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+    });
+    skillButtons.append(button);
+  }
 
   const audioToggleButton: HTMLButtonElement =
     document.querySelector('#speaker-symbol')!;

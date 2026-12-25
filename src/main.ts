@@ -129,6 +129,7 @@ window.addEventListener('load', () => {
     if (
       gameMode === GameMode.PLAYING ||
       gameMode === GameMode.LEVELTRANSITION ||
+      gameMode === GameMode.UPGRADE ||
       gameMode === GameMode.DIETRANSITION ||
       gameMode === GameMode.GAMEOVER
     ) {

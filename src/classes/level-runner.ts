@@ -8,14 +8,25 @@ import type {
 import { formationSlots, type FormationSlot } from '../lib/formations';
 import { clamp } from '../lib/util';
 import type { IGame, ILevelRunner } from '../types';
-import { CaptainCool, LordBigEars, MegaGeek, type Boss } from './boss';
+import {
+  CaptainCool,
+  LordBigEars,
+  MegaGeek,
+  ProfessorParadox,
+  Sysadmin,
+  type Boss,
+} from './boss';
 import {
   BigEars,
+  Bug,
   CoolNerd,
   Diver,
+  Glitch,
   Meteor,
+  Mine,
   ScaryGeek,
   Sniper,
+  Turret,
   type Enemy,
 } from './enemy';
 
@@ -31,12 +42,18 @@ const ENEMIES: Record<EnemyName, (game: IGame) => Enemy> = {
   diver: (game) => new Diver(game),
   coolNerd: (game) => new CoolNerd(game),
   sniper: (game) => new Sniper(game),
+  bug: (game) => new Bug(game),
+  turret: (game) => new Turret(game),
+  glitch: (game) => new Glitch(game),
+  mine: (game) => new Mine(game),
 };
 
 const BOSSES: Record<BossName, (game: IGame) => Boss> = {
   megaGeek: (game) => new MegaGeek(game),
   lordBigEars: (game) => new LordBigEars(game),
   captainCool: (game) => new CaptainCool(game),
+  sysadmin: (game) => new Sysadmin(game),
+  professorParadox: (game) => new ProfessorParadox(game),
 };
 
 // One enemy that is on its way, and when it arrives
@@ -93,6 +110,12 @@ export class LevelRunner implements ILevelRunner {
   // The level as it is shown to the player, for example 2-3 for the third level of the second world
   get label(): string {
     return `${this.current.worldNumber}-${this.current.levelInWorld}`;
+  }
+
+  get isLastLevelOfWorld(): boolean {
+    const next = this.#levels.at(this.levelNumber);
+
+    return next?.worldNumber !== this.current.worldNumber;
   }
 
   /**
@@ -204,7 +227,8 @@ export class LevelRunner implements ILevelRunner {
     for (const group of wave) {
       const slots = formationSlots({
         formation: group.formation,
-        count: group.count,
+        // More enemies at a higher difficulty
+        count: Math.round(group.count * this.game.rules.enemyCount),
         gameWidth: this.game.width,
         x: group.x,
         spread: group.spread,

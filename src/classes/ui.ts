@@ -1,5 +1,6 @@
-import { COMBO_WINDOW, WEAPON_DURATION } from '../constants';
+import { COMBO_WINDOW } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
+import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
 import { GameMode, type IGame, type IUi } from '../types';
 
 export class Ui implements IUi {
@@ -63,6 +64,8 @@ export class Ui implements IUi {
       this.drawCenterText(context, 'Life lost', 'Try again');
     }
 
+    if (this.game.gameMode === GameMode.UPGRADE) this.drawUpgrades(context);
+
     if (this.game.gameMode === GameMode.PAUSED) {
       this.drawCenterText(context, 'Paused', 'Press P to continue');
     }
@@ -96,6 +99,72 @@ export class Ui implements IUi {
         this.game.height / 2 + 70
       );
     }
+  }
+
+  // The upgrades the player can choose between, as cards on a darkened screen
+  drawUpgrades(context: CanvasRenderingContext2D) {
+    const { upgradeChoices, upgrades, width, height } = this.game;
+    const cards = upgradeCardRects(upgradeChoices.length, width);
+
+    context.save();
+    context.fillStyle = 'rgb(11 11 26 / 70%)';
+    context.fillRect(0, 0, width, height);
+
+    context.textAlign = 'center';
+    context.font = `40px '${this.fontFamily}'`;
+    context.fillStyle = 'rgb(255 201 60)';
+    context.fillText('Choose an upgrade', width / 2, 520);
+
+    for (const [index, card] of cards.entries()) {
+      const name = upgradeChoices[index];
+      const { title, lines, maxLevel, sprite } = UPGRADES[name];
+      const centerX = card.x + card.width / 2;
+      const icon = sprites[sprite];
+
+      context.fillStyle = 'rgb(255 201 60)';
+      context.fillRect(card.x, card.y, card.width, card.height);
+      context.fillStyle = 'rgb(27 27 58)';
+      context.fillRect(card.x + 4, card.y + 4, card.width - 8, card.height - 8);
+
+      // The icon, at twice its normal size
+      context.save();
+      context.translate(centerX - icon.width, card.y + 40);
+      context.scale(2, 2);
+      drawSprite(context, icon, 0, 0);
+      context.restore();
+
+      context.font = `20px '${this.fontFamily}'`;
+      context.fillStyle = 'rgb(255 240 138)';
+      context.fillText(title, centerX, card.y + 205);
+
+      context.font = `14px '${this.fontFamily}'`;
+      context.fillStyle = 'rgb(216 222 234)';
+      for (const [lineNumber, line] of lines.entries()) {
+        context.fillText(line, centerX, card.y + 250 + lineNumber * 26);
+      }
+
+      if (Number.isFinite(maxLevel) && maxLevel > 1) {
+        context.fillStyle = 'rgb(107 117 144)';
+        context.fillText(
+          `Level ${upgrades[name] + 1} of ${maxLevel}`,
+          centerX,
+          card.y + 335
+        );
+      }
+
+      context.font = `20px '${this.fontFamily}'`;
+      context.fillStyle = 'rgb(255 201 60)';
+      context.fillText(String(index + 1), centerX, card.y + card.height - 22);
+    }
+
+    context.font = `16px '${this.fontFamily}'`;
+    context.fillStyle = 'rgb(216 222 234)';
+    context.fillText(
+      'Press the number, or click a card',
+      width / 2,
+      cards[0].y + cards[0].height + 60
+    );
+    context.restore();
   }
 
   // The name of a new level, or a warning that a boss is coming. Fades in and out.
@@ -212,7 +281,7 @@ export class Ui implements IUi {
 
   // The name of the weapon from a power-up, with a bar that shows the time left
   drawWeapon(context: CanvasRenderingContext2D) {
-    const { weapon, weaponTimer } = this.game.player;
+    const { weapon, weaponTimer, weaponDuration } = this.game.player;
 
     if (weapon === 'single') return;
 
@@ -224,7 +293,7 @@ export class Ui implements IUi {
     context.fillRect(
       20,
       this.game.height - 35,
-      150 * Math.max(weaponTimer / WEAPON_DURATION, 0),
+      150 * Math.max(weaponTimer / weaponDuration, 0),
       10
     );
     context.restore();

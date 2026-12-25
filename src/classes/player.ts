@@ -1,5 +1,10 @@
 import { PIXEL_SCALE, WEAPON_DURATION } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
+import {
+  OVERCLOCK_BONUS,
+  RAPID_FIRE_BONUS,
+  THRUSTERS_BONUS,
+} from '../lib/upgrades';
 import { approach, clamp } from '../lib/util';
 import type { IGame, IPlayer, IRect, WeaponType } from '../types';
 import { LaserProjectile, PlayerProjectile } from './projectile';
@@ -22,6 +27,8 @@ const FLAME_CHANGE_SPEED = 0.1;
 const BLINK_INTERVAL = 100;
 // The sideways speeds of the projectiles of the spread shot
 const SPREAD_VELOCITIES = [-0.2, 0, 0.2];
+// How far to each side of the middle the two shots of the twin shot start
+const TWIN_SHOT_OFFSET = 5 * PIXEL_SCALE;
 
 export class Player implements IPlayer {
   width: number;
@@ -42,6 +49,7 @@ export class Player implements IPlayer {
   invincibleTimer: number;
   weapon: WeaponType;
   weaponTimer: number;
+  weaponDuration: number;
   hasShield: boolean;
   shotsPerSecond: number;
   sfxShoot: Shoot;
@@ -65,6 +73,7 @@ export class Player implements IPlayer {
     this.invincibleTimer = 0;
     this.weapon = 'single';
     this.weaponTimer = 0;
+    this.weaponDuration = WEAPON_DURATION;
     this.hasShield = false;
     this.shotsPerSecond = 5;
     this.sfxShoot = new Shoot();
@@ -95,7 +104,9 @@ export class Player implements IPlayer {
    */
   setWeapon(weapon: WeaponType) {
     this.weapon = weapon;
-    this.weaponTimer = WEAPON_DURATION;
+    this.weaponDuration =
+      WEAPON_DURATION * (1 + this.game.upgrades.overclock * OVERCLOCK_BONUS);
+    this.weaponTimer = this.weaponDuration;
   }
 
   /**
@@ -133,7 +144,7 @@ export class Player implements IPlayer {
 
     if (
       this.game.keys.includes(' ') &&
-      this.shootTimer > 1000 / this.shotsPerSecond
+      this.shootTimer > 1000 / this.fireRate
     ) {
       this.shoot();
       this.shootTimer = 0;
@@ -154,15 +165,16 @@ export class Player implements IPlayer {
     const down = keys.includes('ArrowDown') || keys.includes('s');
     const directionX = Number(right) - Number(left);
     const directionY = Number(down) - Number(up);
+    const boost = 1 + this.game.upgrades.thrusters * THRUSTERS_BONUS;
 
     this.speedX = approach(
       this.speedX,
-      directionX * this.maxSpeed,
+      directionX * this.maxSpeed * boost,
       (directionX === 0 ? DECELERATION : ACCELERATION) * delta
     );
     this.speedY = approach(
       this.speedY,
-      directionY * this.maxSpeedY,
+      directionY * this.maxSpeedY * boost,
       (directionY === 0 ? DECELERATION : ACCELERATION) * delta
     );
 
@@ -254,18 +266,37 @@ export class Player implements IPlayer {
     const x = this.x + (this.width - sprites.playerShot.width) / 2;
 
     if (this.weapon === 'laser') {
-      this.projectiles.push(new LaserProjectile(this.game, x, this.y - 60));
+      this.projectiles.push(
+        new LaserProjectile(
+          this.game,
+          this.x + (this.width - sprites.laser.width) / 2,
+          this.y - 60
+        )
+      );
     } else if (this.weapon === 'spread') {
       for (const velocityX of SPREAD_VELOCITIES) {
         this.projectiles.push(
           new PlayerProjectile(this.game, x, this.y, velocityX)
         );
       }
+    } else if (this.game.upgrades.twinShot > 0) {
+      this.projectiles.push(
+        new PlayerProjectile(this.game, x - TWIN_SHOT_OFFSET, this.y),
+        new PlayerProjectile(this.game, x + TWIN_SHOT_OFFSET, this.y)
+      );
     } else {
       this.projectiles.push(new PlayerProjectile(this.game, x, this.y));
     }
 
     if (this.game.audioEnabled) this.sfxShoot.play();
+  }
+
+  // Shots per second, with the rapid fire upgrade
+  get fireRate(): number {
+    return (
+      this.shotsPerSecond *
+      (1 + this.game.upgrades.rapidFire * RAPID_FIRE_BONUS)
+    );
   }
 
   get isInvincible(): boolean {

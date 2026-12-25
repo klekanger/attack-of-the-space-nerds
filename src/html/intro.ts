@@ -10,6 +10,8 @@ export const introScreenHtml = `
     <div class="title-text">Space Nerds</div>
     </div>
 
+  <div id="skill-buttons" role="group" aria-label="Difficulty"></div>
+
   <div class="btn-audio-container">
     <button  id="btn-play"></button>
   </div>

@@ -103,6 +103,41 @@ do
   P.save('background-mothership', c)
 end
 
+-- World 4, The Server Farm: green clouds and a planet covered in lights
+do
+  local random = P.random(14)
+  local c = P.canvas(WIDTH, HEIGHT)
+  c:rect(0, 0, WIDTH, HEIGHT, '0')
+  nebula(c, 131, ' 11112ee', 0.5, 0.74)
+  stars(c, random, 400, '222e33fa')
+  stars(c, random, 50, 'g5b')
+  planet(c, 60, 300, 24, '11eef', 'e')
+  -- The lights of the server halls on the planet
+  for _ = 1, 26 do
+    local x, y = random(42, 78), random(282, 318)
+    if (x - 60) ^ 2 + (y - 300) ^ 2 < 21 ^ 2 then c:set(x, y, random(0, 3) == 0 and 'h' or 'g') end
+  end
+  planet(c, 196, 690, 10, '1ae')
+  P.save('background-server-farm', c)
+end
+
+-- World 5, The Event Horizon: clouds of dust that glow, and a black hole
+do
+  local random = P.random(15)
+  local c = P.canvas(WIDTH, HEIGHT)
+  c:rect(0, 0, WIDTH, HEIGHT, '0')
+  nebula(c, 177, ' 111122u', 0.5, 0.74)
+  stars(c, random, 360, '222u33va')
+  stars(c, random, 50, 'x5b')
+  -- The black hole: a glowing edge, and a disc of fire around it
+  c:ellipse(150, 420, 31.5, 31.5, 'u'):ellipse(150, 420, 30, 30, 'o'):ellipse(150, 420, 28.5, 28.5, 'y')
+  planet(c, 150, 420, 27, '0', 'o')
+  c:ellipse(150, 420, 27 * 1.5, 27 * 0.2, 'y')
+  c:ellipse(150, 414, 27, 24, '0')
+  planet(c, 40, 120, 8, '1uv')
+  P.save('background-black-hole', c)
+end
+
 -- The stars in front
 do
   local random = P.random(5)
