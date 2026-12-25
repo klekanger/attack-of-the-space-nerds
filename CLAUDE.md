@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-2D space shooter in vanilla TypeScript and HTML canvas, with no game engine. A hobby/learning project; live at https://attack-of-the-space-nerds.netlify.app/.
+2D space shooter in vanilla TypeScript and HTML canvas, with no game engine. A hobby/learning project; live at https://attack-of-the-space-nerds.kurt-cdf.workers.dev/.
 
 ## Commands
 
