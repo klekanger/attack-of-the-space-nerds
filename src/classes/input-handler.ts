@@ -50,13 +50,18 @@ export class InputHandler implements IInputHandler {
         return;
       }
 
+      const { x, y } = this.getMousePosition(event.touches[0], this.canvas);
+
+      if (this.game.gameMode === GameMode.UPGRADE) {
+        this.game.chooseUpgradeAt(x, y);
+        return;
+      }
+
       // A second finger on the screen sets off a bomb
       if (event.touches.length > 1) {
         this.game.useBomb();
         return;
       }
-
-      const { x } = this.getMousePosition(event.touches[0], this.canvas);
 
       if (x < this.game.player.x) {
         this.game.keys = ['ArrowLeft', ' '];
@@ -96,6 +101,11 @@ export class InputHandler implements IInputHandler {
           // Resets game and changes game mode to PLAYING
           this.game.initGame(true);
         }
+      } else if (
+        this.game.gameMode === GameMode.UPGRADE &&
+        /^[1-9]$/.test(key)
+      ) {
+        this.game.chooseUpgrade(Number(key) - 1);
       } else if (key === 'b') {
         if (!event.repeat) this.game.useBomb();
       } else if (GAME_KEYS.has(key)) {
@@ -128,8 +138,13 @@ export class InputHandler implements IInputHandler {
     });
 
     // Set this.clicked to true when mouse button is pressed
-    this.canvas.addEventListener('mousedown', () => {
+    this.canvas.addEventListener('mousedown', (event) => {
       this.isMouseDown = true;
+
+      if (this.game.gameMode === GameMode.UPGRADE) {
+        const { x, y } = this.getMousePosition(event, this.canvas);
+        this.game.chooseUpgradeAt(x, y);
+      }
     });
     // Set this.clicked to false when mouse button is released
     this.canvas.addEventListener('mouseup', () => {

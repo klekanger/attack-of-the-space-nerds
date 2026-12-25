@@ -3,12 +3,16 @@ import { approach, clamp, randomBetween } from '../lib/util';
 import type { IBoss, IGame, IProjectile } from '../types';
 import {
   BOMB_WIDTH,
+  Bug,
   Diver,
   drawShieldBubble,
   Enemy,
   EnemyBomb,
+  Glitch,
+  Mine,
   ScaryGeek,
   Sniper,
+  Turret,
 } from './enemy';
 
 const ENTER_SPEED = 0.2;
@@ -42,8 +46,9 @@ export abstract class Boss extends Enemy implements IBoss {
   constructor(game: IGame, options: BossOptions) {
     super(game);
     this.name = options.name;
-    this.lives = options.lives;
-    this.maxLives = options.lives;
+    // A boss has more lives at a higher difficulty
+    this.lives = Math.round(options.lives * this.game.rules.bossLives);
+    this.maxLives = this.lives;
     this.setSprite(options.sprite);
     this.homeY = options.homeY;
     this.x = (this.game.width - this.width) / 2;
@@ -425,6 +430,142 @@ export class CaptainCool extends Boss {
         BOSS_SHIELD_ON_TIME - this.shieldTimer,
         sprites.bossShield
       );
+    }
+  }
+}
+
+// **************************************
+// The Sysadmin - the boss of the fourth world.
+// Sways slowly and shoots rings of bombs, while swarms of bugs crawl out of it.
+// Aims at the player from phase 2, and drops walls of bombs and sets up a turret in phase 3.
+// **************************************
+const BUG_SWARM = 4;
+
+export class Sysadmin extends Boss {
+  ringOffset: number;
+
+  constructor(game: IGame) {
+    super(game, {
+      name: 'The Sysadmin',
+      lives: 150,
+      sprite: sprites.sysadmin,
+      homeY: 180,
+    });
+    this.ringOffset = 0;
+  }
+
+  movePattern() {
+    const maxX = this.game.width - this.width;
+
+    this.x = maxX / 2 + Math.sin(this.time / 2200) * (maxX / 2) * 0.7;
+  }
+
+  attack(delta: number) {
+    if (this.every('ring', 2800 - this.phase * 200, delta)) {
+      this.fireRing(10 + this.phase * 2, this.ringOffset);
+      this.ringOffset += 0.26;
+    }
+
+    if (
+      this.every('bugs', 5500 - this.phase * 500, delta) &&
+      this.helperCount < 8
+    ) {
+      for (let i = 0; i < BUG_SWARM; i++) {
+        const bug = new Bug(this.game);
+        bug.placeAt(
+          this.centerX + (i - (BUG_SWARM - 1) / 2) * 90 - bug.width / 2,
+          this.y + this.height * 0.6
+        );
+        this.game.enemyWave.push(bug);
+      }
+    }
+
+    if (this.phase >= 2 && this.every('fan', 1900, delta)) {
+      this.fireAtPlayer(3, 0.2);
+    }
+
+    if (this.phase === 3 && this.every('wall', 4600, delta)) {
+      this.fireWall(280);
+    }
+
+    if (
+      this.phase === 3 &&
+      this.every('turret', 9000, delta) &&
+      this.game.enemyWave.every((enemy) => !(enemy instanceof Turret))
+    ) {
+      this.game.enemyWave.push(new Turret(this.game));
+    }
+  }
+}
+
+// **************************************
+// Professor Paradox - the last boss.
+// Jumps from place to place, and leaves a ring of bombs where it lands. Shoots fans at the player.
+// Lays mines from phase 2, and calls for glitches and drops walls of bombs in phase 3.
+// **************************************
+const JUMP_WARNING = 350;
+
+export class ProfessorParadox extends Boss {
+  jumpTimer: number;
+
+  constructor(game: IGame) {
+    super(game, {
+      name: 'Professor Paradox',
+      lives: 180,
+      sprite: sprites.professorParadox,
+      homeY: 190,
+    });
+    this.jumpTimer = this.jumpInterval;
+  }
+
+  get jumpInterval(): number {
+    return 3600 - this.phase * 500;
+  }
+
+  movePattern(delta: number) {
+    this.jumpTimer -= delta;
+
+    // Glows just before it jumps, as a warning
+    if (this.jumpTimer <= JUMP_WARNING) this.hitFlashTimer = 50;
+    if (this.jumpTimer <= 0) this.jump();
+  }
+
+  // Disappears, and appears somewhere else in the upper part of the screen
+  jump() {
+    this.game.createSparks(this.centerX, this.y + this.height / 2, 30, 0.7);
+    this.x = randomBetween(0, this.game.width - this.width);
+    this.y = randomBetween(130, 420);
+    this.game.createSparks(this.centerX, this.y + this.height / 2, 30, 0.7);
+    this.jumpTimer = this.jumpInterval;
+
+    if (!this.game.player.isDestroyed) {
+      this.fireRing(8 + this.phase * 2, randomBetween(0, 2 * Math.PI));
+    }
+  }
+
+  attack(delta: number) {
+    if (this.every('fan', 1700 - this.phase * 100, delta)) {
+      this.fireAtPlayer(this.phase === 3 ? 5 : 3, 0.2);
+    }
+
+    if (
+      this.phase >= 2 &&
+      this.every('mines', 6500, delta) &&
+      this.helperCount < 4
+    ) {
+      this.game.enemyWave.push(new Mine(this.game), new Mine(this.game));
+    }
+
+    if (this.phase === 3 && this.every('wall', 5200, delta)) {
+      this.fireWall(300);
+    }
+
+    if (
+      this.phase === 3 &&
+      this.every('help', 8000, delta) &&
+      this.helperCount < 4
+    ) {
+      this.game.enemyWave.push(new Glitch(this.game));
     }
   }
 }

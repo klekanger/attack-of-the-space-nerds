@@ -10,6 +10,8 @@ const BACKGROUNDS: Record<BackgroundName, Sprite> = {
   geekBelt: sprites.backgroundGeekBelt,
   nerdNebula: sprites.backgroundNerdNebula,
   mothership: sprites.backgroundMothership,
+  serverFarm: sprites.backgroundServerFarm,
+  blackHole: sprites.backgroundBlackHole,
 };
 
 export class Background implements IBackground {

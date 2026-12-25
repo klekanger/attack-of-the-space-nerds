@@ -33,6 +33,7 @@ Tests sit next to the code as `*.test.ts` and run in jsdom, with no canvas conte
 - `PLAYING`
 - `PAUSED`: only entered from `PLAYING` (P, Escape or the window losing focus); the game is drawn but not updated
 - `DIETRANSITION` / `LEVELTRANSITION`: return to `PLAYING` after 2 seconds
+- `UPGRADE`: the player chooses an upgrade after the boss of a world; the game is still updated and drawn, but the level stands still
 - `GAMEOVER`: returns to `IDLE` after 20 seconds. Also used when the game is won (`game.hasWon`).
 
 Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setTimedGameMode`, and are counted down with `delta` in `Game.updateTimers`, as is the player respawn. Assigning `game.gameMode` cancels a pending timed change.
@@ -49,6 +50,10 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Levels.** The levels are data in `src/levels/worlds.ts` (types in `src/levels/types.ts`): worlds contain levels, levels contain waves, and a wave is a list of enemy groups with a formation (`src/lib/formations.ts`) and an arrival time. `LevelRunner` (`src/classes/level-runner.ts`) plays them: a wave starts when `Game.enemyWave` is empty and ends when all its groups have arrived and it is empty again; after the last wave comes the level's boss, if it has one, and then `Game.completeLevel`. Losing a life restarts the current wave. `game.level` is the level number across all worlds, and `game.difficulty` (from the level data) is what enemies scale their speed with. A world also sets the background picture and scroll speed.
 
+**Difficulty.** The player chooses easy, normal or hard on the intro screen. In the code this is `game.skill`, because `game.difficulty` is the number each level has. `game.rules` (`src/lib/skills.ts`) is what the choice does: enemy speed (the enemies get a larger `delta`), enemies per group, boss lives, power-up chance and a score bonus. `Game` starts on easy, which is what the tests run on; the intro screen sets the saved choice.
+
+**Upgrades.** When the last level of a world is completed, `Game.completeLevel` offers three random upgrades (`src/lib/upgrades.ts`) and changes to `UPGRADE` mode after the boss has blown up. `Game.chooseUpgrade` (number keys, or a click or tap on a card) raises the level in `game.upgrades` and starts the next level. The code that an upgrade changes reads `game.upgrades` itself, for example `Player.fireRate`. A new game clears them.
+
 **Bosses.** A boss (`src/classes/boss.ts`) is an `Enemy` with `isBoss`, so damage and collisions work as for other enemies, but it is not removed when the player crashes into it or dies. It can not be damaged while it flies in, and it reaches phase 2 and 3 at two thirds and one third of its lives. Subclasses implement `movePattern` and `attack`, using the `every`, `fire`, `fireAtPlayer`, `fireRing` and `fireWall` helpers.
 
 **Enemies.** Each enemy subclass overrides `move(delta)` for its own movement (helpers in `src/lib/movements.ts`), and can override `shoot()`, `blocks(projectile)` and `onDestroyed()`. Bombs are themselves `Enemy` objects (`isBomb`) in `Game.enemyWave`, so they collide with the player, can be shot, and must be gone before the next wave spawns. Bombs are drawn underneath the other enemies. `canShoot` only decides whether `Game` calls `shoot()` on a timer. A new enemy type or boss must be added to `ENEMIES` or `BOSSES` in `level-runner.ts`, to the names in `src/levels/types.ts`, and its image to `assets.ts`.
@@ -63,7 +68,7 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 
 **Sprites.** `src/lib/assets.ts` makes one shared `Sprite` for each entry in `sprites.json` (`sprites.scaryGeek` is `scary-geek.png`); the game loop starts when they have loaded. One pixel of artwork is `PIXEL_SCALE` (4) canvas pixels, so the 960x1600 canvas is a 240x400 grid. Draw with `drawSprite`, which enlarges the frame and rounds the position; image smoothing is turned off on the canvas in `main.ts`. An entity gets its size from its sprite (`Enemy.setSprite`), so do not write sizes in the classes.
 
-**Debugging.** In development the game is available as `game` in the browser console, for example `game.startLevel(8)` (the levels are numbered from 1 across all worlds), `game.levelRunner.skipWaves()` to go straight to the boss, or `game.player.setWeapon('laser')`.
+**Debugging.** In development the game is available as `game` in the browser console, for example `game.startLevel(8)` (the levels are numbered from 1 across all worlds, four in each world), `game.levelRunner.skipWaves()` to go straight to the boss, or `game.player.setWeapon('laser')`.
 
 **Coordinates.** The canvas is a fixed 960x1600 and is scaled by CSS. Convert pointer positions with `InputHandler.getMousePosition`. Touch input works by writing the equivalent key names to `game.keys`. Resizing the window during play is a known problem.
 

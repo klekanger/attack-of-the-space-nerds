@@ -67,3 +67,94 @@ P.save('power-up-bomb', capsule('o', 'z', bomb), 0.3)
 
 -- The bombs the player has, shown at the top of the screen. Lighter, to stand out against space.
 P.save('bomb-icon', P.canvas(8, 8):draw(0, 0, bomb):recolored('bc ab'))
+
+-- Upgrades: what the player can choose between after a boss. Gold capsules.
+local upgrades = {
+  ['rapid-fire'] = {
+    '...hh...',
+    '..hhhh..',
+    '.hh..hh.',
+    '...hh...',
+    '..hhhh..',
+    '.hh..hh.',
+    '...gg...',
+    '..gggg..',
+  },
+  ['twin-shot'] = {
+    '.h....h.',
+    '.h....h.',
+    '.W....W.',
+    '.W....W.',
+    '.h....h.',
+    '.g....g.',
+    '.g....g.',
+    '........',
+  },
+  ['extra-life'] = {
+    '.tt..tt.',
+    'tWtttttt',
+    'tttttttt',
+    'ttttttts',
+    '.ttttts.',
+    '..ttts..',
+    '...ts...',
+    '........',
+  },
+  ['bomb-bay'] = {
+    '.W...z.y',
+    'WWW.v.o.',
+    '.Wbbv...',
+    '.bccbb..',
+    'bcWcbbb.',
+    'bccbbbb.',
+    '.bbbbb..',
+    '..bbb...',
+  },
+  ['shield-generator'] = {
+    'llllllll',
+    'lmmllllk',
+    'lmlWWllk',
+    'llWWWWkk',
+    'lllWWlkk',
+    '.llllkk.',
+    '..llkk..',
+    '...kk...',
+  },
+  thrusters = {
+    '...dd...',
+    '..dddd..',
+    '.dddddd.',
+    '...dc...',
+    '...dc...',
+    '..yooy..',
+    '...yy...',
+    '...o....',
+  },
+  overclock = {
+    '..dddd..',
+    '.d.WW.d.',
+    'd..W...d',
+    'd..WWW.d',
+    'd......d',
+    '.d....d.',
+    '..dddd..',
+    '........',
+  },
+  ['lucky-drops'] = {
+    '...yy...',
+    '...zy...',
+    'yyzzyyyy',
+    '.yzzyyo.',
+    '..yyyo..',
+    '.yyyyyo.',
+    '.yy..yo.',
+    'y......o',
+  },
+}
+
+for _, name in ipairs {
+  'rapid-fire', 'twin-shot', 'extra-life', 'bomb-bay', 'shield-generator',
+  'thrusters', 'overclock', 'lucky-drops',
+} do
+  P.save('upgrade-' .. name, capsule('y', 'z', upgrades[name])[1])
+end

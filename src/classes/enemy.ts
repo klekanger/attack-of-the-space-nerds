@@ -7,6 +7,7 @@ import {
 } from '../lib/movements';
 import {
   approach,
+  clamp,
   makeRandomPositiveOrNegative,
   randomBetween,
 } from '../lib/util';
@@ -43,6 +44,58 @@ export function drawShieldBubble(
     enemy.x + (enemy.width - sprite.width) / 2,
     enemy.y + (enemy.height - sprite.height) / 2
   );
+}
+
+/**
+ * Shoots a bomb from the middle of an enemy, straight at where the player is right now.
+ *
+ * @param game { IGame } - The game
+ * @param enemy { IRect } - The enemy that shoots
+ * @param speed { number } - The speed of the bomb, in pixels per millisecond
+ */
+export function shootAtPlayer(game: IGame, enemy: IRect, speed: number) {
+  const { player } = game;
+  const start = {
+    x: enemy.x + (enemy.width - BOMB_WIDTH) / 2,
+    y: enemy.y + enemy.height / 2,
+  };
+  const target = {
+    x: player.x + (player.width - BOMB_WIDTH) / 2,
+    y: Math.max(player.y, start.y + 1),
+  };
+
+  game.enemyWave.push(
+    new EnemyBomb(game, start.x, start.y, velocityTowards(start, target, speed))
+  );
+}
+
+/**
+ * Shoots bombs in all directions from the middle of an enemy.
+ *
+ * @param game { IGame } - The game
+ * @param enemy { IRect } - The enemy that shoots
+ * @param ring { object } - How the ring looks
+ * @param ring.count { number } - The number of bombs
+ * @param ring.startAngle { number } - The direction of the first bomb, in radians
+ * @param ring.speed { number } - The speed of the bombs, in pixels per millisecond
+ */
+export function shootRing(
+  game: IGame,
+  enemy: IRect,
+  ring: { count: number; startAngle: number; speed: number }
+) {
+  for (let i = 0; i < ring.count; i++) {
+    const angle = ring.startAngle + (i / ring.count) * 2 * Math.PI;
+
+    game.enemyWave.push(
+      new EnemyBomb(
+        game,
+        enemy.x + (enemy.width - BOMB_WIDTH) / 2,
+        enemy.y + (enemy.height - BOMB_HEIGHT) / 2,
+        { x: Math.cos(angle) * ring.speed, y: Math.sin(angle) * ring.speed }
+      )
+    );
+  }
 }
 
 // **************************************
@@ -456,24 +509,7 @@ export class Sniper extends Enemy {
   shoot() {
     if (this.y < 0) return; // Not on the screen yet
 
-    const { player } = this.game;
-    const start = {
-      x: this.x + (this.width - BOMB_WIDTH) / 2,
-      y: this.y + this.height / 2,
-    };
-    const target = {
-      x: player.x + (player.width - BOMB_WIDTH) / 2,
-      y: Math.max(player.y, start.y + 1),
-    };
-
-    this.game.enemyWave.push(
-      new EnemyBomb(
-        this.game,
-        start.x,
-        start.y,
-        velocityTowards(start, target, 0.45)
-      )
-    );
+    shootAtPlayer(this.game, this, 0.45);
   }
 }
 
@@ -594,5 +630,171 @@ export class SmallMeteor extends Meteor {
 
   onDestroyed() {
     // The small rocks do not split
+  }
+}
+
+// **************************************
+// Bug - small and fast. Comes in swarms that zigzag down the screen.
+// **************************************
+const BUG_ZIGZAG_WIDTH = 110;
+
+export class Bug extends Enemy {
+  lives: number;
+  // Where in its zigzag the bug starts, in radians
+  phase: number;
+
+  constructor(game: IGame) {
+    super(game);
+    this.setSprite(sprites.bug, true);
+    this.lives = 1;
+    this.canShoot = false;
+    this.dropsPowerUp = false; // There are too many of them
+    this.phase = randomBetween(0, 2 * Math.PI);
+    this.verticalSpeed = randomBetween(0.22, 0.3) + this.game.difficulty / 100;
+  }
+
+  move(delta: number) {
+    this.y += (this.verticalSpeed + this.game.gameSpeed) * delta;
+    this.x = clamp(
+      this.xStart + Math.sin(this.y / 70 + this.phase) * BUG_ZIGZAG_WIDTH,
+      0,
+      this.game.width - this.width
+    );
+  }
+}
+
+// **************************************
+// Turret - flies to its place near the top and stays there, shooting bombs in all directions
+// **************************************
+const TURRET_BOMBS = 6;
+
+export class Turret extends Enemy {
+  lives: number;
+  targetY: number;
+  // The rings are turned a little each time, so that the gaps move
+  ringAngle: number;
+
+  constructor(game: IGame) {
+    super(game);
+    this.setSprite(sprites.turret);
+    this.lives = 6;
+    this.killFreeze = 50;
+    this.verticalSpeed = 0.15;
+    this.shootTimer = randomBetween(1200, 2500);
+    this.shootInterval = Math.max(3400 - this.game.difficulty * 200, 2000);
+    this.targetY = randomBetween(160, 420);
+    this.ringAngle = randomBetween(0, 2 * Math.PI);
+  }
+
+  move(delta: number) {
+    if (this.y < this.targetY) this.y += this.verticalSpeed * delta;
+  }
+
+  shoot() {
+    if (this.y < 0) return; // Not on the screen yet
+
+    shootRing(this.game, this, {
+      count: TURRET_BOMBS,
+      startAngle: this.ringAngle,
+      speed: 0.28,
+    });
+    this.ringAngle += Math.PI / TURRET_BOMBS;
+  }
+}
+
+// **************************************
+// Glitch - flies in, and then jumps from place to place. Shoots at the player between the jumps.
+// **************************************
+const GLITCH_SHOOT_BEFORE_JUMP = 700;
+const GLITCH_WARNING = 250;
+
+export class Glitch extends Enemy {
+  lives: number;
+  targetY: number;
+  hasArrived: boolean;
+  hasShot: boolean;
+  jumpTimer: number;
+
+  constructor(game: IGame) {
+    super(game);
+    this.setSprite(sprites.glitch, true);
+    this.lives = 3;
+    this.killFreeze = 40;
+    this.canShoot = false; // It shoots between its jumps instead of on a timer
+    this.verticalSpeed = 0.25;
+    this.targetY = randomBetween(150, 500);
+    this.hasArrived = false;
+    this.hasShot = false;
+    this.jumpTimer = this.jumpInterval;
+  }
+
+  get jumpInterval(): number {
+    return Math.max(2400 - this.game.difficulty * 150, 1500);
+  }
+
+  move(delta: number) {
+    if (!this.hasArrived) {
+      this.y += this.verticalSpeed * delta;
+      this.hasArrived = this.y >= this.targetY;
+      return;
+    }
+
+    this.jumpTimer -= delta;
+
+    if (!this.hasShot && this.jumpTimer <= GLITCH_SHOOT_BEFORE_JUMP) {
+      this.hasShot = true;
+      if (!this.game.player.isDestroyed) shootAtPlayer(this.game, this, 0.45);
+    }
+
+    // Glows just before it jumps, as a warning
+    if (this.jumpTimer <= GLITCH_WARNING) this.hitFlashTimer = 50;
+    if (this.jumpTimer <= 0) this.jump();
+  }
+
+  // Disappears in a cloud of sparks, and appears somewhere else in the upper half of the screen
+  jump() {
+    this.sparkle();
+    this.x = randomBetween(0, this.game.width - this.width);
+    this.y = randomBetween(120, this.game.height * 0.45 - this.height);
+    this.sparkle();
+    this.jumpTimer = this.jumpInterval;
+    this.hasShot = false;
+  }
+
+  sparkle() {
+    this.game.createSparks(
+      this.x + this.width / 2,
+      this.y + this.height / 2,
+      10,
+      0.4
+    );
+  }
+}
+
+// **************************************
+// Mine - drifts down the screen, and blows up in a ring of bombs when it is destroyed
+// **************************************
+export class Mine extends Enemy {
+  lives: number;
+
+  constructor(game: IGame) {
+    super(game);
+    this.setSprite(sprites.mine, true);
+    this.lives = 2;
+    this.canShoot = false;
+    this.killFreeze = 40;
+    this.verticalSpeed = randomBetween(0.09, 0.14);
+  }
+
+  move(delta: number) {
+    this.y += (this.verticalSpeed + this.game.gameSpeed) * delta;
+  }
+
+  onDestroyed() {
+    shootRing(this.game, this, {
+      count: 8,
+      startAngle: randomBetween(0, 2 * Math.PI),
+      speed: 0.3,
+    });
   }
 }

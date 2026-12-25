@@ -241,8 +241,8 @@ describe('levels', () => {
     expect(game.difficulty).toBe(2);
   });
 
-  it('has three worlds of four levels, each ending with a boss', () => {
-    expect(WORLDS).toHaveLength(3);
+  it('has five worlds of four levels, each ending with a boss', () => {
+    expect(WORLDS).toHaveLength(5);
 
     for (const world of WORLDS) {
       expect(world.levels).toHaveLength(4);

@@ -221,3 +221,123 @@ P.save('captain-cool', {
   captainCool(-1), captainCool(-1), captainCool(-1), captainCool(-1), captainCool(-1),
   captainCool(0), captainCool(1), captainCool(2), captainCool(3),
 }, 0.12)
+
+--------------------------------------------------------------------------------
+-- The Sysadmin: a beard, a headset and glasses full of scrolling green text
+--------------------------------------------------------------------------------
+
+local function sysadmin(scroll, blink)
+  local c = P.canvas(64, 76)
+  -- Hoodie
+  c:ball(32, 66, 24, 11, '111223', true)
+  c:rect(9, 69, 46, 6, '1')
+  -- Head
+  c:ball(32, 36, 23, 23, 'uvvxxxxxx', true)
+  -- Beard
+  c:ball(32, 51, 19, 14, 'uuuvv', true)
+  -- Headset: a band over the head and a cup on each ear
+  for x = 9, 54 do
+    local dx = (x - 31.5) / 23.5
+    local y = 36 - math.sqrt(math.max(0, 1 - dx * dx)) * 27
+    c:set(x, math.floor(y), 'a'):set(x, math.floor(y) + 1, 'b')
+  end
+  c:ball(8, 37, 5, 8, 'aabbc'):ball(55, 37, 5, 8, 'aabbc')
+  c:outline('0')
+  -- The microphone
+  c:line(8, 44, 18, 55, 'b'):line(8, 45, 18, 56, 'a')
+  c:rect(18, 54, 5, 4, '0'):rect(19, 55, 3, 2, 't')
+  -- Hoodie strings and a logo
+  c:line(27, 64, 26, 72, 'd'):line(37, 64, 38, 72, 'd')
+  c:draw(29, 67, { 'h.h.h', '.....', 'hhh.h' })
+  -- Glasses
+  for _, x in ipairs { 11, 34 } do
+    c:rect(x, 27, 19, 13, '0')
+    c:rect(x + 1, 28, 17, 11, 'e')
+    if blink then
+      c:rect(x + 1, 33, 17, 1, 'g')
+    else
+      -- Lines of text that scroll upwards
+      local random = P.random(x + 7)
+      for line = 0, 5 do
+        local y = 28 + (line * 2 - scroll) % 11
+        local length = random(4, 14)
+        local start = random(0, 2)
+        c:rect(x + 2 + start, y, length, 1, line % 3 == 0 and 'h' or 'g')
+      end
+    end
+  end
+  c:rect(30, 31, 4, 2, '0')
+  -- Mouth, almost hidden in the beard
+  c:rect(26, 49, 12, 2, '0'):rect(27, 50, 10, 1, 'r')
+  -- Moustache
+  c:line(22, 47, 31, 45, 'u'):line(41, 47, 32, 45, 'u')
+  return c
+end
+
+P.save('sysadmin', {
+  sysadmin(0), sysadmin(1), sysadmin(2), sysadmin(3), sysadmin(4), sysadmin(5),
+  sysadmin(6), sysadmin(6, true),
+}, 0.12)
+
+--------------------------------------------------------------------------------
+-- Professor Paradox: wild white hair, a lab coat and goggles that spin
+--------------------------------------------------------------------------------
+
+local function professorParadox(turn)
+  local c = P.canvas(72, 80)
+  -- Wild hair, in tufts all around the head
+  local random = P.random(41)
+  for i = 0, 13 do
+    local angle = math.pi * (0.95 + i / 13 * 1.1)
+    local distance = 22 + random(0, 4)
+    c:ball(36 + math.cos(angle) * distance, 36 + math.sin(angle) * distance * 0.95,
+      6 + random(0, 2), 6 + random(0, 2), 'bccddW', true)
+  end
+  -- Lab coat
+  c:ball(36, 70, 25, 11, 'bccddd', true)
+  c:rect(12, 73, 48, 6, 'c')
+  -- Head
+  c:ball(36, 40, 21, 22, 'vxxqqqqqq', true)
+  c:outline('0')
+  -- Coat lapels, a shirt and a bow tie
+  c:draw(27, 66, {
+    'd................d',
+    'cd..............dc',
+    '.cd..t......t..dc.',
+    '..cd.tt.ss.tt.dc..',
+    '...cdtttsstttdc...',
+    '....ctt.ss.ttc....',
+    '.....t......t.....',
+  })
+  -- Pens in the pocket
+  c:draw(50, 70, { 'k.t', 'k.t', 'bbb', 'bcb' })
+  -- Goggles with a spiral in each
+  for _, x in ipairs { 24.5, 47.5 } do
+    c:ellipse(x, 38.5, 10.5, 10.5, '0')
+    c:ellipse(x, 38.5, 9.5, 9.5, 'x')
+    c:ellipse(x, 38.5, 8, 8, '0')
+    c:ellipse(x, 38.5, 7, 7, 'j')
+    for step = 0, 46 do
+      local angle = step * 0.28 + turn * math.pi / 2
+      local distance = step * 0.145
+      local px = math.floor(x + math.cos(angle) * distance)
+      local py = math.floor(38.5 + math.sin(angle) * distance)
+      c:set(px, py, step > 30 and 'l' or 'm')
+    end
+    c:set(math.floor(x), 38, 'W')
+  end
+  -- The strap between the goggles
+  c:rect(34, 37, 4, 3, '0'):rect(34, 38, 4, 1, 'x')
+  -- A big white moustache
+  c:ball(29, 53, 7, 3, 'cddW'):ball(43, 53, 7, 3, 'cddW')
+  c:line(22, 55, 26, 56, 'c'):line(50, 55, 46, 56, 'c')
+  -- An open, laughing mouth
+  c:rect(30, 56, 12, 4, '0'):rect(31, 56, 10, 1, 'W'):rect(32, 58, 8, 1, 's')
+  -- Eyebrows that stick out above the goggles
+  c:line(15, 26, 30, 28, 'd'):line(57, 26, 42, 28, 'd')
+  return c
+end
+
+P.save('professor-paradox', {
+  professorParadox(0), professorParadox(1), professorParadox(2), professorParadox(3),
+}, 0.1)

@@ -3,6 +3,16 @@ import type { WorldDefinition } from '../levels/types';
 import { WORLDS } from '../levels/worlds';
 import { sprites } from '../lib/assets';
 import { loadHighScore, saveHighScore } from '../lib/high-score';
+import { SKILLS, type SkillName, type SkillRules } from '../lib/skills';
+import {
+  LUCKY_DROPS_BONUS,
+  noUpgrades,
+  UPGRADE_CHOICES,
+  UPGRADE_NAMES,
+  upgradeCardRects,
+  UPGRADES,
+  type UpgradeName,
+} from '../lib/upgrades';
 import { randomBetween } from '../lib/util';
 import {
   GameMode,
@@ -28,6 +38,10 @@ import { Ui } from './ui';
 const SECONDS_BEFORE_IDLE = 20 * 1000;
 const SECONDS_DIE_TRANSITION = 2 * 1000;
 const SECONDS_LEVEL_TRANSITION = 2 * 1000;
+// The time from a boss is killed until the player can choose an upgrade
+const SECONDS_BEFORE_UPGRADE = 2.5 * 1000;
+const INITIAL_LIVES = 3;
+const MAX_LIVES = 5;
 const SECONDS_BEFORE_RESPAWN = 2 * 1000;
 const SECONDS_INVINCIBLE = 2 * 1000;
 const SECONDS_INVINCIBLE_AFTER_SHIELD = 800;
@@ -49,7 +63,6 @@ const BOMB_DAMAGE = 3;
 const BOMB_FLASH_DURATION = 300;
 const KILLS_PER_MULTIPLIER = 3;
 const MAX_MULTIPLIER = 8;
-const POWER_UP_CHANCE = 0.12;
 const LEVEL_BANNER_DURATION = 2500;
 // Points for completing a level, multiplied by the level number and the lives left
 const CLEAR_BONUS = 50;
@@ -97,6 +110,9 @@ export class Game implements IGame {
   effects: IEffect[];
   powerUps: PowerUp[];
   bombs: number;
+  skill: SkillName;
+  upgrades: Record<UpgradeName, number>;
+  upgradeChoices: UpgradeName[];
   combo: number;
   comboTimer: number;
   highScore: number;
@@ -140,6 +156,9 @@ export class Game implements IGame {
     this.effects = [];
     this.powerUps = [];
     this.bombs = INITIAL_BOMBS;
+    this.skill = 'easy'; // The intro screen sets what the player has chosen
+    this.upgrades = noUpgrades();
+    this.upgradeChoices = [];
     this.combo = 0; // Kills in a row without a long break
     this.comboTimer = 0;
     this.highScore = loadHighScore();
@@ -147,7 +166,7 @@ export class Game implements IGame {
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
     this.score = 0;
-    this.lives = 3;
+    this.lives = INITIAL_LIVES;
 
     this.#gameMode = GameMode.INTRO;
     this.#audioEnabled = true;
@@ -242,9 +261,11 @@ export class Game implements IGame {
   // Moves the enemies, lets them shoot, and handles what they collide with
   updateEnemies(delta: number) {
     const playerHitbox = this.player.hitbox;
+    // The enemies live in faster time at a higher difficulty
+    const enemyDelta = delta * this.rules.enemySpeed;
 
     for (const enemy of this.enemyWave) {
-      enemy.update(delta);
+      enemy.update(enemyDelta);
 
       if (
         !this.player.isDestroyed &&
@@ -275,7 +296,7 @@ export class Game implements IGame {
 
       if (enemy.canShoot) {
         if (enemy.shootTimer > 0) {
-          enemy.shootTimer -= delta;
+          enemy.shootTimer -= enemyDelta;
         } else {
           enemy.shootTimer = enemy.shootInterval;
           enemy.shoot();
@@ -404,7 +425,7 @@ export class Game implements IGame {
    * Adds points to the score, multiplied by the combo multiplier.
    */
   addScore(points: number) {
-    this.score += points * this.multiplier;
+    this.score += points * this.multiplier * this.rules.scoreBonus;
   }
 
   // The score multiplier goes up for every third kill in a combo
@@ -465,7 +486,11 @@ export class Game implements IGame {
     this.addScore(enemy.killScore);
     enemy.onDestroyed();
 
-    if (enemy.dropsPowerUp && Math.random() < POWER_UP_CHANCE) {
+    const powerUpChance =
+      this.rules.powerUpChance *
+      (1 + this.upgrades.luckyDrops * LUCKY_DROPS_BONUS);
+
+    if (enemy.dropsPowerUp && Math.random() < powerUpChance) {
       this.dropPowerUp(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
     }
   }
@@ -492,7 +517,7 @@ export class Game implements IGame {
 
     if (powerUp.type === 'shield') this.player.hasShield = true;
     else if (powerUp.type === 'bomb')
-      this.bombs = Math.min(this.bombs + 1, MAX_BOMBS);
+      this.bombs = Math.min(this.bombs + 1, this.maxBombs);
     else this.player.setWeapon(powerUp.type);
 
     this.createSparks(
@@ -604,7 +629,9 @@ export class Game implements IGame {
   initGame(fullReset = false) {
     if (fullReset) {
       this.score = 0;
-      this.lives = 3;
+      this.lives = INITIAL_LIVES;
+      this.upgrades = noUpgrades();
+      this.upgradeChoices = [];
       this.bombs = INITIAL_BOMBS;
       this.isNewHighScore = false;
       this.hasWon = false;
@@ -817,6 +844,8 @@ export class Game implements IGame {
     this.levelRunner.start(levelNumber);
     this.enemyWave = [];
 
+    if (this.upgrades.shieldGenerator > 0) this.player.hasShield = true;
+
     const { world, level, levelInWorld } = this.levelRunner.current;
     this.background.setTheme(world);
     this.showBanner({
@@ -856,12 +885,89 @@ export class Game implements IGame {
       return;
     }
 
-    this.startLevel(this.level + 1, `Clear bonus +${bonus}`);
+    // The player gets to choose an upgrade when a world is completed
+    if (this.levelRunner.isLastLevelOfWorld) {
+      this.upgradeChoices = this.pickUpgradeChoices();
+    }
+
+    if (this.upgradeChoices.length > 0) {
+      const { world, worldNumber } = this.levelRunner.current;
+
+      this.showBanner({
+        title: `World ${worldNumber} clear`,
+        subtitle: world.name,
+        extraText: `Clear bonus +${bonus}`,
+        duration: SECONDS_BEFORE_UPGRADE,
+      });
+      this.setTimedGameMode(
+        GameMode.LEVELTRANSITION,
+        SECONDS_BEFORE_UPGRADE,
+        GameMode.UPGRADE
+      );
+      return;
+    }
+
+    this.startNextLevel(`Clear bonus +${bonus}`);
+  }
+
+  // Moves on to the next level after a short break
+  startNextLevel(extraText: string) {
+    this.startLevel(this.level + 1, extraText);
     this.setTimedGameMode(
       GameMode.LEVELTRANSITION,
       SECONDS_LEVEL_TRANSITION,
       GameMode.PLAYING
     );
+  }
+
+  // Picks random upgrades that the player does not have the highest level of already
+  pickUpgradeChoices(): UpgradeName[] {
+    const available = UPGRADE_NAMES.filter(
+      (name) =>
+        this.upgrades[name] < UPGRADES[name].maxLevel &&
+        (name !== 'extraLife' || this.lives < MAX_LIVES)
+    );
+    const choices: UpgradeName[] = [];
+
+    while (choices.length < UPGRADE_CHOICES && available.length > 0) {
+      const index = Math.floor(Math.random() * available.length);
+      choices.push(...available.splice(index, 1));
+    }
+
+    return choices;
+  }
+
+  /**
+   * Gives the player one of the upgrades that are offered, and starts the next level.
+   *
+   * @param index { number } - Which of the choices, counted from 0
+   */
+  chooseUpgrade(index: number) {
+    const name = this.upgradeChoices.at(index);
+
+    if (!name || this.#gameMode !== GameMode.UPGRADE) return;
+
+    this.upgrades[name]++;
+    this.upgradeChoices = [];
+
+    if (name === 'extraLife') this.lives++;
+    if (name === 'bombBay') this.bombs++;
+
+    if (this.audioEnabled) this.sfxPowerUp.play();
+    this.startNextLevel(`${UPGRADES[name].title} installed`);
+  }
+
+  /**
+   * Chooses the upgrade whose card is at a position on the canvas, if any.
+   */
+  chooseUpgradeAt(x: number, y: number) {
+    const point = { x, y, width: 0, height: 0 };
+    const index = upgradeCardRects(
+      this.upgradeChoices.length,
+      this.width
+    ).findIndex((card) => this.detectCollision(point, card));
+
+    if (index !== -1) this.chooseUpgrade(index);
   }
 
   /**
@@ -876,6 +982,16 @@ export class Game implements IGame {
   // A little extra speed for some enemies, that goes up with every level
   get gameSpeed(): number {
     return INITIAL_GAMESPEED + (this.level - 1) * GAMESPEED_INCREASE;
+  }
+
+  // What the chosen difficulty does to the game
+  get rules(): SkillRules {
+    return SKILLS[this.skill];
+  }
+
+  // The most bombs the player can carry
+  get maxBombs(): number {
+    return MAX_BOMBS + this.upgrades.bombBay;
   }
 
   // The level that is played, counted from 1 across all worlds

@@ -264,3 +264,113 @@ local function bomb(radius, spark)
 end
 
 P.save('enemy-bomb', { bomb(4.6), bomb(5.2), bomb(5.6, true), bomb(5.2) }, 0.08)
+
+--------------------------------------------------------------------------------
+-- Bug: a small red beetle that comes in swarms. The legs move.
+--------------------------------------------------------------------------------
+
+local function bug(step)
+  local c = P.canvas(14, 12)
+  for _, side in ipairs { -1, 1 } do
+    for leg = 0, 2 do
+      local lift = (leg + step) % 2
+      c:line(7 + side * 3, 3 + leg * 2, 7 + side * 6, 2 + leg * 3 + lift, 'a')
+    end
+  end
+  c:ball(7, 5.5, 4, 4.6, 'rssttt')
+  -- The line between the wings
+  c:line(7, 1, 7, 6, 'r')
+  c:outline('0')
+  -- Head, at the front
+  c:rect(5, 8, 4, 2, '1')
+  c:set(5, 9, 'W'):set(8, 9, 'W')
+  c:set(4, 11, 'a'):set(9, 11, 'a')
+  return c
+end
+
+P.save('bug', { bug(0), bug(1) }, 0.1)
+
+--------------------------------------------------------------------------------
+-- Turret: a metal ball with four barrels and an eye that glows before it shoots
+--------------------------------------------------------------------------------
+
+local function turret(glow)
+  local c = P.canvas(24, 24)
+  -- Barrels
+  c:rect(10, 0, 4, 24, 'b'):rect(0, 10, 24, 4, 'b')
+  c:rect(11, 0, 1, 24, 'c'):rect(0, 11, 24, 1, 'c')
+  c:rect(10, 0, 4, 2, 'a'):rect(10, 22, 4, 2, 'a'):rect(0, 10, 2, 4, 'a'):rect(22, 10, 2, 4, 'a')
+  c:ball(12, 12, 8.4, 8.4, 'aabbccd', true)
+  c:outline('0')
+  -- Rivets
+  c:set(7, 7, 'a'):set(16, 7, 'a'):set(7, 16, 'a'):set(16, 16, 'a')
+  -- The eye
+  c:ellipse(12, 12, 4, 4, '0')
+  c:ball(12, 12, 3, 3, glow == 0 and 'rsst' or (glow == 1 and 'stoo' or 'oyzW'))
+  return c
+end
+
+P.save('turret', { turret(0), turret(0), turret(1), turret(2), turret(1) }, 0.18)
+
+--------------------------------------------------------------------------------
+-- Glitch: a pink nerd whose picture is torn, because it is never quite in one place
+--------------------------------------------------------------------------------
+
+local function glitch(seed)
+  local c = P.canvas(22, 24)
+  -- Shirt
+  c:ellipse(11, 20.5, 6, 3.6, '2')
+  c:rect(5, 21, 12, 2, '1')
+  -- Head
+  c:ball(11, 11, 7.4, 7.4, 'sppqqq')
+  -- Hair that stands straight up
+  c:line(8, 4, 7, 1, 'r'):line(11, 4, 11, 0, 'r'):line(14, 4, 15, 1, 'r')
+  c:outline('0')
+  -- Square glasses with a green picture in them
+  c:draw(4, 8, {
+    '000000..000000',
+    '0hggg0000gggh0',
+    '0ghgg0pp0gghg0',
+    '0gggh0pp0hggg0',
+    '000000..000000',
+  })
+  -- A mouth like a zigzag
+  c:draw(8, 15, { '0.0.0.', '.0.0.0' })
+  if seed == 0 then return c end
+  -- Tear the picture: move some rows sideways, and leave lines of color behind
+  local random = P.random(seed)
+  local torn = P.canvas(22, 24)
+  local shift = 0
+  for y = 0, 23 do
+    if y % 3 == 0 then shift = random(0, 2) == 0 and random(-3, 3) or 0 end
+    for x = 0, 21 do
+      local value = c:get(x - shift, y)
+      if value ~= 0 then torn:setIndex(x, y, value) end
+    end
+    if shift ~= 0 and random(0, 1) == 0 then
+      local x = random(0, 16)
+      torn:rect(x, y, random(2, 5), 1, random(0, 1) == 0 and 'm' or 'h')
+    end
+  end
+  return torn
+end
+
+P.save('glitch', { glitch(0), glitch(0), glitch(3), glitch(0), glitch(8), glitch(5) }, 0.12)
+
+--------------------------------------------------------------------------------
+-- Mine: a spiked ball with a light that blinks
+--------------------------------------------------------------------------------
+
+local function mine(light)
+  local c = P.canvas(18, 18)
+  -- Spikes
+  c:line(9, 0, 9, 17, 'c'):line(0, 9, 17, 9, 'c')
+  c:line(8, 0, 8, 17, 'b'):line(0, 8, 17, 8, 'b')
+  c:line(2, 2, 15, 15, 'b'):line(15, 2, 2, 15, 'b')
+  c:ball(9, 9, 5.6, 5.6, '1aaabb', true)
+  c:outline('0')
+  c:ball(9, 9, 2, 2, light and 'oyzW' or 'rrss')
+  return c
+end
+
+P.save('mine', { mine(false), mine(false), mine(false), mine(true) }, 0.2)

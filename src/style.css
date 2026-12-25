@@ -94,6 +94,37 @@ body {
   padding: 1rem;
 }
 
+.btn-skill {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 14px;
+  border-radius: 8px;
+  background-color: rgb(26 44 42 / 90%);
+  color: #a3adc2;
+  border: 2px solid #6b7590;
+  z-index: 10;
+  transition: 0.3s;
+  padding: 0.7rem;
+  cursor: pointer;
+}
+
+.btn-skill:hover {
+  color: #f2f59a;
+}
+
+.btn-skill[aria-pressed='true'] {
+  color: #0b0b1a;
+  background-color: #ffc93c;
+  border-color: #fff08a;
+}
+
+#skill-buttons {
+  display: flex;
+  justify-content: center;
+  column-gap: 0.7rem;
+  margin-bottom: 1.5rem;
+  z-index: 10;
+}
+
 .btn-audio-container {
   display: flex;
   justify-content: space-evenly;

@@ -1,5 +1,7 @@
 import type { LevelEntry, WorldDefinition } from '../levels/types';
 import type { Sprite } from '../lib/assets';
+import type { SkillName, SkillRules } from '../lib/skills';
+import type { UpgradeName } from '../lib/upgrades';
 
 export enum GameMode {
   INTRO = 'INTRO',
@@ -8,6 +10,8 @@ export enum GameMode {
   PAUSED = 'PAUSED',
   DIETRANSITION = 'DIETRANSITION',
   LEVELTRANSITION = 'LEVELTRANSITION',
+  // The player chooses an upgrade after a boss
+  UPGRADE = 'UPGRADE',
   GAMEOVER = 'GAMEOVER',
 }
 
@@ -75,6 +79,8 @@ export type ILevelRunner = {
   // The level as it is shown to the player, for example 2-3
   readonly label: string;
   readonly current: LevelEntry;
+  // True for the level that ends a world
+  readonly isLastLevelOfWorld: boolean;
 };
 
 export type ILayer = {
@@ -134,6 +140,8 @@ export type IPlayer = {
   readonly hitbox: IRect;
   weapon: WeaponType;
   weaponTimer: number;
+  // How long the weapon lasted when the player got it, in milliseconds
+  weaponDuration: number;
   hasShield: boolean;
   shotsPerSecond: number;
   sfxShoot: IShoot;
@@ -227,6 +235,14 @@ export type IGame = {
   effects: IEffect[];
   powerUps: IPowerUp[];
   bombs: number;
+  readonly maxBombs: number;
+  // The difficulty the player has chosen, and what it does to the game
+  skill: SkillName;
+  readonly rules: SkillRules;
+  // How many times each upgrade is chosen in this game
+  upgrades: Record<UpgradeName, number>;
+  // What the player can choose between right now
+  upgradeChoices: UpgradeName[];
   combo: number;
   comboTimer: number;
   readonly multiplier: number;
@@ -257,6 +273,8 @@ export type IGame = {
   showBanner(banner: Omit<IBanner, 'remaining'>): void;
   collectPowerUp(powerUp: IPowerUp): void;
   useBomb(): void;
+  chooseUpgrade(index: number): void;
+  chooseUpgradeAt(x: number, y: number): void;
   pause(): void;
   togglePause(): void;
   initGame(fullReset: boolean): void;
