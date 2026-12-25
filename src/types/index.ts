@@ -4,7 +4,6 @@ import type { SkillName, SkillRules } from '../lib/skills';
 import type { UpgradeName } from '../lib/upgrades';
 
 export enum GameMode {
-  INTRO = 'INTRO',
   IDLE = 'IDLE',
   PLAYING = 'PLAYING',
   PAUSED = 'PAUSED',
@@ -45,11 +44,17 @@ export type IEffect = {
 
 export type ISetupIntroScreen = {
   introPlaceholder: HTMLElement;
-  introMusic: HTMLAudioElement;
+  introMusic: IIntroMusic;
   introScreenHtml: string;
   game: IGame;
   // The connection to a phone that is used as controller
   remote: IRemoteController;
+};
+
+export type IIntroMusic = {
+  // Starts the music, or lets it start as soon as the browser allows sound
+  play(): void;
+  pause(): void;
 };
 
 export type IRemoteController = {
