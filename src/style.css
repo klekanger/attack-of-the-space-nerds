@@ -20,6 +20,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   margin: auto;
   position: relative;
   overflow: hidden;
@@ -31,9 +32,103 @@ body {
   left: 50%;
   transform: translate(-50%, -50%);
   background: black;
-  height: 100%;
-  max-height: var(--canvas-height);
+
+  /* As large as the window has room for, in height or in width (a phone held upright) */
+  height: min(100%, var(--canvas-height), 100vw * 5 / 3);
+  aspect-ratio: 3 / 5;
   opacity: 0.8;
+  touch-action: none;
+}
+
+/* Buttons for touch screens, in the lower corners of the window: below the canvas on a phone held upright */
+#touch-controls {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Covers the page when a phone is held sideways, where the game does not fit */
+#rotate-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background-color: rgb(11 11 26);
+  color: rgb(255 201 60);
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  touch-action: none;
+}
+
+#rotate-notice[hidden] {
+  display: none;
+}
+
+.rotate-phone {
+  width: 40px;
+  height: 68px;
+  border: 4px solid rgb(216 222 234);
+  border-bottom-width: 12px;
+}
+
+#touch-controls[hidden] {
+  display: none;
+}
+
+#touch-controls button {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  background-color: rgb(27 27 58 / 60%);
+  border: 4px solid rgb(107 117 144 / 80%);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch-controls button:active {
+  border-color: rgb(255 201 60);
+}
+
+#touch-controls button:disabled {
+  opacity: 0.35;
+}
+
+.pause-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border: solid rgb(216 222 234);
+  border-width: 0 8px;
+}
+
+#touch-bomb-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+
+#touch-bomb-count {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: rgb(255 201 60);
 }
 
 .spacer {

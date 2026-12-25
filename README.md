@@ -8,7 +8,7 @@ I made this to practice building a game from scratch without any game engines, a
 
 I chose to make everything in TypeScript to learn some new concepts and to practice my coding skills. Most of my hobby projects are made because I want to learn something new, or practice a language or a framework.
 
-The game works best on desktop computers, I'm planning to add some better touch controls for mobile phones.
+On a phone, drag a finger anywhere on the screen to steer; the ship shoots while the finger is down. There are buttons for bomb and pause.
 
 **Click the image below to see a video of the game:**
 
