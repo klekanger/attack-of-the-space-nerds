@@ -2,7 +2,7 @@
 
 2D space shooter made in vanilla JS/TypeScript and HTML canvas. Parallax scrolling.
 
-**You can try current version of the game by pressing [this link](https://attack-of-the-space-nerds.netlify.app/)**
+**You can try current version of the game by pressing [this link](https://attack-of-the-space-nerds.kurt-cdf.workers.dev/)**
 
 I made this to practice building a game from scratch without any game engines, and also to practice working with classes in JS.
 
@@ -62,7 +62,7 @@ Resizing of the browser window during game play messes things up. I need to fix 
 
 ---
 
-**You can try current version of the game by pressing [this link](https://attack-of-the-space-nerds.netlify.app/)**
+**You can try current version of the game by pressing [this link](https://attack-of-the-space-nerds.kurt-cdf.workers.dev/)**
 
 ---
 
