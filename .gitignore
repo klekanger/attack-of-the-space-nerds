@@ -30,3 +30,4 @@ art/aseprite
 # Cloudflare: local state of the dev server, and types written by `pnpm run types`
 .wrangler
 worker/worker-configuration.d.ts
+.dev.vars

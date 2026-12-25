@@ -2,6 +2,8 @@
 // the Worker that keeps it. Used by both the browser and the Worker, so nothing from the DOM in this file.
 
 export const SCORES_PATH = '/api/scores';
+// Where a game gets its ticket when it starts
+export const GAMES_PATH = '/api/games';
 export const MAX_NAME_LENGTH = 10;
 // How many entries the list that is shown has
 export const LIST_LENGTH = 10;
@@ -15,8 +17,19 @@ const MAX_SCORE = 9_999_999;
 const MAX_LEVEL = 99;
 
 const SKILLS = ['easy', 'normal', 'hard'] as const;
+// A ticket is a random UUID
+const TICKET_PATTERN = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/;
 
 export type ScoreSkill = (typeof SKILLS)[number];
+
+export function isScoreSkill(value: unknown): value is ScoreSkill {
+  return SKILLS.includes(value as ScoreSkill);
+}
+
+// The Worker hands out a ticket when a game starts, and takes a score only together with it
+export function isTicket(value: unknown): value is string {
+  return typeof value === 'string' && TICKET_PATTERN.test(value);
+}
 
 // What the game sends when a game is over
 export type ScoreSubmission = {
@@ -85,7 +98,7 @@ export function parseSubmission(value: unknown): ScoreSubmission | undefined {
     name !== cleanName(name) ||
     !isWholeNumber(score, 1, MAX_SCORE) ||
     !isWholeNumber(level, 1, MAX_LEVEL) ||
-    !SKILLS.includes(skill as ScoreSkill)
+    !isScoreSkill(skill)
   ) {
     return undefined;
   }
@@ -93,7 +106,7 @@ export function parseSubmission(value: unknown): ScoreSubmission | undefined {
   return {
     name,
     score: score as number,
-    skill: skill as ScoreSkill,
+    skill,
     level: level as number,
     hasWon,
   };
@@ -125,4 +138,11 @@ export function parseResult(value: unknown): ScoreResult | undefined {
   const top = parseEntries(value.top);
 
   return top ? { rank: value.rank as number, top } : undefined;
+}
+
+/**
+ * Reads the ticket out of the Worker's answer to a new game, or out of a score that is sent in.
+ */
+export function parseTicket(value: unknown): string | undefined {
+  return isRecord(value) && isTicket(value.ticket) ? value.ticket : undefined;
 }

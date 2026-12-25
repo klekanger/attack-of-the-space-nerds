@@ -5,9 +5,11 @@ import { GameMode } from '../types';
 import { loadPlayerName } from './global-scores';
 import {
   cleanName,
+  isTicket,
   parseEntries,
   parseResult,
   parseSubmission,
+  parseTicket,
   reachesList,
   type ScoreSubmission,
 } from './leaderboard';
@@ -65,6 +67,7 @@ describe('What the high score list accepts', () => {
 
 describe('Asking for a name after a game', () => {
   const entry = { ...submission, time: 1 };
+  const TICKET = '123e4567-e89b-42d3-a456-426614174000';
   let sent: unknown[] = [];
 
   // The list answers with the given scores, and gives every new score second place
@@ -74,6 +77,8 @@ describe('Asking for a name after a game', () => {
       'fetch',
       vi.fn<typeof fetch>(async (_path, request) => {
         if (request?.method !== 'POST') return Response.json(top);
+
+        if (_path === '/api/games') return Response.json({ ticket: TICKET });
 
         sent.push(JSON.parse(request.body as string));
         return Response.json({ rank: 2, top: [] });
@@ -91,6 +96,9 @@ describe('Asking for a name after a game', () => {
     const game = createTestGame();
     holdWaves(game);
     const nameEntry = new NameEntry(game, form);
+    // A new game, which the name entry gets a ticket for
+    game.initGame(true);
+    nameEntry.update();
 
     return { game, form, nameEntry, input: form.querySelector('input')! };
   }
@@ -129,7 +137,14 @@ describe('Asking for a name after a game', () => {
     expect(form.hidden).toBe(true);
     expect(game.isEnteringName).toBe(false);
     expect(sent).toEqual([
-      { name: 'KURT', score: 500, skill: 'easy', level: 1, hasWon: false },
+      {
+        name: 'KURT',
+        score: 500,
+        skill: 'easy',
+        level: 1,
+        hasWon: false,
+        ticket: TICKET,
+      },
     ]);
 
     // The name is there the next time
@@ -176,5 +191,15 @@ describe('Asking for a name after a game', () => {
 
     expect(form.hidden).toBe(true);
     expect(sent).toEqual([]);
+  });
+});
+
+describe('Tickets', () => {
+  it('knows a ticket from other texts', () => {
+    expect(isTicket(crypto.randomUUID())).toBe(true);
+    expect(isTicket('123')).toBe(false);
+    expect(isTicket(undefined)).toBe(false);
+    expect(parseTicket({ ticket: crypto.randomUUID() })).toBeDefined();
+    expect(parseTicket({ ticket: 'x' })).toBeUndefined();
   });
 });

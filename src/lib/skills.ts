@@ -1,5 +1,6 @@
 // The difficulty the player chooses before a game starts. It is called skill in the code,
 // because `difficulty` is already the number that each level has.
+// Used by both the browser and the Worker, so nothing from the DOM in this file.
 
 export type SkillName = 'easy' | 'normal' | 'hard';
 
@@ -45,29 +46,3 @@ export const SKILLS: Record<SkillName, SkillRules> = {
 };
 
 export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];
-
-// What is selected the first time the game is opened
-const DEFAULT_SKILL: SkillName = 'normal';
-const STORAGE_KEY = 'attack-of-the-space-nerds:skill';
-
-/**
- * Reads the difficulty the player chose the last time. Returns the default if there is none,
- * or if the browser does not allow storage.
- */
-export function loadSkill(): SkillName {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    return SKILL_NAMES.find((name) => name === saved) ?? DEFAULT_SKILL;
-  } catch {
-    return DEFAULT_SKILL;
-  }
-}
-
-export function saveSkill(skill: SkillName) {
-  try {
-    localStorage.setItem(STORAGE_KEY, skill);
-  } catch {
-    // The game works without a saved choice
-  }
-}

@@ -2,7 +2,8 @@ import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { saveAudioEnabled } from './lib/audio-setting';
 import { fetchScores, loadPlayerName } from './lib/global-scores';
-import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
+import { loadSkill, saveSkill } from './lib/skill-setting';
+import { SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
 import { type IRemoteController, type ISetupIntroScreen } from './types';
 

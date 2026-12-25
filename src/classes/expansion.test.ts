@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldDefinition } from '../levels/types';
-import { loadSkill, saveSkill } from '../lib/skills';
+import { loadSkill, saveSkill } from '../lib/skill-setting';
 import { advance, createTestGame, holdWaves } from '../test/create-game';
 import { GameMode } from '../types';
 import { MegaGeek, ProfessorParadox, Sysadmin } from './boss';

@@ -109,11 +109,16 @@ export class Ui implements IUi {
   // The place the game got on the global high score list, under the game over text
   drawGlobalRank(context: CanvasRenderingContext2D) {
     const { globalRank, width, height } = this.game;
-    if (!globalRank) return;
+    if (globalRank === undefined) return;
+
+    const text =
+      globalRank > 0
+        ? `Global rank: ${globalRank}`
+        : 'The score could not be saved';
 
     context.font = `18px '${this.fontFamily}'`;
     context.fillStyle = 'rgba(255 255 255 / 0.6)';
-    context.fillText(`Global rank: ${globalRank}`, width / 2, height / 2 + 130);
+    context.fillText(text, width / 2, height / 2 + 130);
   }
 
   // The upgrades the player can choose between, as cards on a darkened screen
