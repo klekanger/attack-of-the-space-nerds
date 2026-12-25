@@ -4,6 +4,7 @@ import { introScreenHtml } from './html/intro';
 import { preIntroScreenHtml } from './html/pre-intro';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { loadImages } from './lib/assets';
+import { RemoteController } from './remote/remote-controller';
 import { setupIntroScreen } from './setup-intro-screen';
 import { GameMode } from './types';
 
@@ -26,12 +27,18 @@ window.addEventListener('load', () => {
   // Start on the pre-intro-screen so that the user can interact with the page to be able to start the music
   game.gameMode = GameMode.INTRO;
 
-  // Makes it possible to inspect and change the game from the browser console during development
-  if (import.meta.env.DEV) Object.assign(globalThis, { game });
-
   // Show the pre-intro screen with audio/no audio buttons
   const introPlaceholder: HTMLElement = document.querySelector('#intro')!;
   introPlaceholder.innerHTML = preIntroScreenHtml;
+
+  // A phone can be used as controller. It can also start a game from the intro screen.
+  const remote = new RemoteController(game, () => {
+    introPlaceholder.innerHTML = '';
+    game.initGame(true);
+  });
+
+  // Makes it possible to inspect and change the game from the browser console during development
+  if (import.meta.env.DEV) Object.assign(globalThis, { game, remote });
 
   const container: HTMLElement = document.querySelector('#container')!;
   if (container) {
@@ -62,6 +69,7 @@ window.addEventListener('load', () => {
       introMusic,
       introScreenHtml,
       game,
+      remote,
     });
   });
 
@@ -79,6 +87,7 @@ window.addEventListener('load', () => {
       introMusic,
       introScreenHtml,
       game,
+      remote,
     });
   });
 
@@ -95,6 +104,8 @@ window.addEventListener('load', () => {
     const delta = Math.min(elapsed, MAX_DELTA);
 
     const { gameMode } = game;
+
+    remote.update(elapsed);
 
     // Show pre-intro screen - the user can choose to play with or without audio
     if (gameMode === GameMode.INTRO) {
@@ -118,6 +129,7 @@ window.addEventListener('load', () => {
           introMusic,
           introScreenHtml,
           game,
+          remote,
         });
       }
     }

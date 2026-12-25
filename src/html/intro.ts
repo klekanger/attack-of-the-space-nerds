@@ -16,6 +16,15 @@ export const introScreenHtml = `
     <button  id="btn-play"></button>
   </div>
 
+  <button id="btn-phone" aria-haspopup="dialog"></button>
+
+  <div id="phone-panel" role="dialog" aria-labelledby="phone-title" hidden>
+    <div id="phone-title">Phone controller</div>
+    <div id="phone-qr"></div>
+    <div id="phone-status" role="status"></div>
+    <button id="btn-phone-close">Close</button>
+  </div>
+
     <div class="spacer"></div>
     <div class="credit-text">The game works best on desktop</div>
     

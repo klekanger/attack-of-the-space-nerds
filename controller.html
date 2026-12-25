@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Controller: Attack of the Space Nerds</title>
+    <meta
+      name="description"
+      content="Use your phone as the controller for Attack of the Space Nerds."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="src/controller/style.css" />
+  </head>
+  <body>
+    <main id="pad" data-view="message">
+      <header id="status-bar">
+        <span id="lives" aria-label="Lives"></span>
+        <span id="score" aria-label="Score"></span>
+        <span id="bombs" aria-label="Bombs"></span>
+        <button id="btn-pause" type="button" aria-label="Pause">II</button>
+      </header>
+
+      <section id="controls" aria-label="Controls">
+        <div id="stick" role="group" aria-label="Steer">
+          <div id="knob"></div>
+        </div>
+        <div id="buttons">
+          <button id="btn-bomb" type="button">Bomb</button>
+          <button id="btn-fire" type="button">Fire</button>
+        </div>
+      </section>
+
+      <section id="overlay">
+        <div id="message-title" role="status"></div>
+        <div id="message-text"></div>
+        <div id="message-actions"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/controller/main.ts"></script>
+  </body>
+</html>

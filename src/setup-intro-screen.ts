@@ -1,7 +1,67 @@
+import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
-import { type ISetupIntroScreen } from './types';
+import { type IRemoteController, type ISetupIntroScreen } from './types';
+
+const PHONE_STATUS_TEXTS: Record<IRemoteController['status'], string> = {
+  connecting: 'Connecting...',
+  waiting: 'Scan the code with the camera on your phone',
+  connected: 'Phone connected!',
+  replaced: 'The game is open in another window',
+};
+
+/**
+ * Sets up the button and the panel with the QR code that connects a phone as controller.
+ *
+ * @param remote { IRemoteController } - The connection to the phone
+ */
+function setupPhoneController(remote: IRemoteController) {
+  const phoneButton: HTMLButtonElement = document.querySelector('#btn-phone')!;
+  const panel: HTMLElement = document.querySelector('#phone-panel')!;
+  const qr: HTMLElement = document.querySelector('#phone-qr')!;
+  const status: HTMLElement = document.querySelector('#phone-status')!;
+  const closeButton: HTMLButtonElement =
+    document.querySelector('#btn-phone-close')!;
+
+  // Someone who plays on a phone has no use for a second phone
+  phoneButton.hidden = isMobile();
+
+  const showStatus = () => {
+    const isConnected = remote.status === 'connected';
+
+    phoneButton.textContent = isConnected
+      ? 'Phone connected'
+      : 'Phone controller';
+    phoneButton.classList.toggle('connected', isConnected);
+    status.textContent = PHONE_STATUS_TEXTS[remote.status];
+    // The code has done its job when the phone is connected
+    qr.hidden = isConnected;
+  };
+
+  remote.onStatus = showStatus;
+  showStatus();
+
+  phoneButton.addEventListener('click', () => {
+    if (!remote.isOpen) {
+      remote.open();
+
+      // Draw the QR code as an SVG picture, which stays sharp at any size
+      const code = qrcode(0, 'M');
+      code.addData(remote.url);
+      code.make();
+      qr.innerHTML = code.createSvgTag({ margin: 2, scalable: true });
+    }
+
+    panel.hidden = false;
+    closeButton.focus();
+  });
+
+  closeButton.addEventListener('click', () => {
+    panel.hidden = true;
+    phoneButton.focus();
+  });
+}
 
 /**
  * Sets up the intro screen HTML and music, passed in as arguments.
@@ -11,6 +71,7 @@ import { type ISetupIntroScreen } from './types';
  * @param {HTMLAudioElement} options.introMusic - The audio element for the intro music.
  * @param {string} options.introScreenHtml - The HTML string for the intro screen.
  * @param {Game} options.game - The game instance.
+ * @param {IRemoteController} options.remote - The connection to a phone that is used as controller.
  *
  * @returns {void}
  */
@@ -19,6 +80,7 @@ export function setupIntroScreen({
   introMusic,
   introScreenHtml,
   game,
+  remote,
 }: ISetupIntroScreen): void {
   introPlaceholder.innerHTML = introScreenHtml;
   const container: HTMLElement = document.querySelector('#container')!;
@@ -51,6 +113,8 @@ export function setupIntroScreen({
     });
     skillButtons.append(button);
   }
+
+  setupPhoneController(remote);
 
   const audioToggleButton: HTMLButtonElement =
     document.querySelector('#speaker-symbol')!;
