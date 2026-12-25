@@ -57,6 +57,7 @@ export class Ui implements IUi {
         } to play again`,
         this.game.isNewHighScore ? 'New high score!' : ''
       );
+      this.drawGlobalRank(context);
     }
 
     // Transition text when life is lost
@@ -103,6 +104,16 @@ export class Ui implements IUi {
         this.game.height / 2 + 70
       );
     }
+  }
+
+  // The place the game got on the global high score list, under the game over text
+  drawGlobalRank(context: CanvasRenderingContext2D) {
+    const { globalRank, width, height } = this.game;
+    if (!globalRank) return;
+
+    context.font = `18px '${this.fontFamily}'`;
+    context.fillStyle = 'rgba(255 255 255 / 0.6)';
+    context.fillText(`Global rank: ${globalRank}`, width / 2, height / 2 + 130);
   }
 
   // The upgrades the player can choose between, as cards on a darkened screen

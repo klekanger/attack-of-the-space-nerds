@@ -16,13 +16,22 @@ export const introScreenHtml = `
     <button  id="btn-play"></button>
   </div>
 
+  <button id="btn-scores" aria-haspopup="dialog">High scores</button>
+
+  <div id="scores-panel" class="panel" role="dialog" aria-labelledby="scores-title" hidden>
+    <div id="scores-title" class="panel-title">High scores</div>
+    <ol id="scores-list"></ol>
+    <div id="scores-status" role="status"></div>
+    <button id="btn-scores-close" class="btn-panel-close">Close</button>
+  </div>
+
   <button id="btn-phone" aria-haspopup="dialog"></button>
 
-  <div id="phone-panel" role="dialog" aria-labelledby="phone-title" hidden>
-    <div id="phone-title">Phone controller</div>
+  <div id="phone-panel" class="panel" role="dialog" aria-labelledby="phone-title" hidden>
+    <div id="phone-title" class="panel-title">Phone controller</div>
     <div id="phone-qr"></div>
     <div id="phone-status" role="status"></div>
-    <button id="btn-phone-close">Close</button>
+    <button id="btn-phone-close" class="btn-panel-close">Close</button>
   </div>
 
     <div class="spacer"></div>

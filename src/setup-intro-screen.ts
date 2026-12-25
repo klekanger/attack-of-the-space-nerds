@@ -1,6 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { saveAudioEnabled } from './lib/audio-setting';
+import { fetchScores, loadPlayerName } from './lib/global-scores';
 import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
 import { type IRemoteController, type ISetupIntroScreen } from './types';
@@ -65,6 +66,71 @@ function setupPhoneController(remote: IRemoteController) {
 }
 
 /**
+ * Sets up the button and the panel with the global high score list.
+ */
+function setupHighScores() {
+  const scoresButton: HTMLButtonElement =
+    document.querySelector('#btn-scores')!;
+  const panel: HTMLElement = document.querySelector('#scores-panel')!;
+  const list: HTMLElement = document.querySelector('#scores-list')!;
+  const status: HTMLElement = document.querySelector('#scores-status')!;
+  const closeButton: HTMLButtonElement =
+    document.querySelector('#btn-scores-close')!;
+
+  const showScores = async () => {
+    list.replaceChildren();
+    status.textContent = 'Loading...';
+
+    const scores = await fetchScores();
+
+    if (!scores) {
+      status.textContent = 'The list can not be reached right now';
+      return;
+    }
+
+    // The name the player used the last time they got on the list
+    const playerName = loadPlayerName();
+
+    status.textContent = scores.length === 0 ? 'No scores yet' : '';
+
+    list.replaceChildren(
+      ...scores.map((entry, index) => {
+        const row = document.createElement('li');
+        row.classList.toggle('own', entry.name === playerName);
+
+        const columns = {
+          rank: `${index + 1}.`,
+          name: entry.name,
+          score: String(entry.score),
+          skill: SKILLS[entry.skill].label,
+        };
+
+        for (const [className, text] of Object.entries(columns)) {
+          const column = document.createElement('span');
+          column.className = className;
+          column.textContent = text;
+          row.append(column);
+        }
+
+        return row;
+      })
+    );
+  };
+
+  const close = () => {
+    panel.hidden = true;
+    scoresButton.focus();
+  };
+
+  scoresButton.addEventListener('click', () => {
+    panel.hidden = false;
+    void showScores();
+  });
+
+  closeButton.addEventListener('click', close);
+}
+
+/**
  * Sets up the intro screen HTML and music, passed in as arguments.
  *
  * @param {ISetupIntroScreen} options - An object containing the following properties:
@@ -115,6 +181,7 @@ export function setupIntroScreen({
     skillButtons.append(button);
   }
 
+  setupHighScores();
   setupPhoneController(remote);
 
   const audioToggleButton: HTMLButtonElement =

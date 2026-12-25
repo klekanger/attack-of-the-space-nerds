@@ -1,0 +1,180 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NameEntry } from '../classes/name-entry';
+import { advance, createTestGame, holdWaves } from '../test/create-game';
+import { GameMode } from '../types';
+import { loadPlayerName } from './global-scores';
+import {
+  cleanName,
+  parseEntries,
+  parseResult,
+  parseSubmission,
+  reachesList,
+  type ScoreSubmission,
+} from './leaderboard';
+
+const submission: ScoreSubmission = {
+  name: 'KURT',
+  score: 1200,
+  skill: 'normal',
+  level: 3,
+  hasWon: false,
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('Names on the high score list', () => {
+  it('makes a name upper case, without signs that do not belong, and not too long', () => {
+    expect(cleanName('  kurt  ')).toBe('KURT');
+    expect(cleanName('<b>ø</b> a  b')).toBe('BB A B');
+    expect(cleanName('abcdefghijklmnop')).toBe('ABCDEFGHIJ');
+    expect(cleanName('💥')).toBe('');
+  });
+});
+
+describe('What the high score list accepts', () => {
+  it('accepts a score from the game', () => {
+    expect(parseSubmission(submission)).toEqual(submission);
+  });
+
+  it('rejects what makes no sense', () => {
+    expect(parseSubmission({ ...submission, name: 'kurt' })).toBeUndefined();
+    expect(parseSubmission({ ...submission, name: '' })).toBeUndefined();
+    expect(parseSubmission({ ...submission, score: 0 })).toBeUndefined();
+    expect(parseSubmission({ ...submission, score: 1.5 })).toBeUndefined();
+    expect(parseSubmission({ ...submission, score: 1e9 })).toBeUndefined();
+    expect(parseSubmission({ ...submission, skill: 'god' })).toBeUndefined();
+    expect(parseSubmission({ ...submission, level: 0 })).toBeUndefined();
+    expect(parseSubmission({ ...submission, hasWon: 1 })).toBeUndefined();
+    expect(parseSubmission('KURT')).toBeUndefined();
+  });
+
+  it('rejects a list or an answer with a broken entry', () => {
+    const entry = { ...submission, time: 1 };
+
+    expect(parseEntries([entry])).toEqual([entry]);
+    expect(parseEntries([entry, submission])).toBeUndefined();
+    expect(parseResult({ rank: 2, top: [entry] })).toEqual({
+      rank: 2,
+      top: [entry],
+    });
+    expect(parseResult({ rank: 0, top: [entry] })).toBeUndefined();
+  });
+});
+
+describe('Asking for a name after a game', () => {
+  const entry = { ...submission, time: 1 };
+  let sent: unknown[] = [];
+
+  // The list answers with the given scores, and gives every new score second place
+  function listWith(top: unknown[]) {
+    sent = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (_path, request) => {
+        if (request?.method !== 'POST') return Response.json(top);
+
+        sent.push(JSON.parse(request.body as string));
+        return Response.json({ rank: 2, top: [] });
+      })
+    );
+  }
+
+  function createNameEntry() {
+    document.body.innerHTML = `
+      <form id="name-entry" hidden>
+        <input id="player-name" />
+        <button id="btn-name-skip" type="button"></button>
+      </form>`;
+    const form = document.querySelector<HTMLFormElement>('#name-entry')!;
+    const game = createTestGame();
+    holdWaves(game);
+    const nameEntry = new NameEntry(game, form);
+
+    return { game, form, nameEntry, input: form.querySelector('input')! };
+  }
+
+  it('says which scores reach the list', () => {
+    const full = Array.from({ length: 10 }, () => entry);
+
+    expect(reachesList(1, [])).toBe(true);
+    expect(reachesList(0, [])).toBe(false);
+    expect(reachesList(1201, full)).toBe(true);
+    expect(reachesList(1200, full)).toBe(false);
+  });
+
+  it('asks for a name when the score reaches the list, and sends it', async () => {
+    listWith([entry]);
+    const { game, form, nameEntry, input } = createNameEntry();
+    game.score = 500;
+    game.endGame(false);
+    nameEntry.update();
+
+    await vi.waitFor(() => {
+      expect(form.hidden).toBe(false);
+    });
+    expect(game.isEnteringName).toBe(true);
+
+    // The game over screen waits while the name is typed
+    advance(game, 30_000);
+    expect(game.gameMode).toBe(GameMode.GAMEOVER);
+
+    input.value = ' kurt ';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(game.globalRank).toBe(2);
+    });
+    expect(form.hidden).toBe(true);
+    expect(game.isEnteringName).toBe(false);
+    expect(sent).toEqual([
+      { name: 'KURT', score: 500, skill: 'easy', level: 1, hasWon: false },
+    ]);
+
+    // The name is there the next time
+    expect(loadPlayerName()).toBe('KURT');
+  });
+
+  it('does not ask when the score is too low for the list', async () => {
+    listWith(Array.from({ length: 10 }, () => entry));
+    const { game, form, nameEntry } = createNameEntry();
+    game.score = 500;
+    game.endGame(false);
+    nameEntry.update();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(form.hidden).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('sends nothing when the player skips, or starts a new game', async () => {
+    listWith([]);
+    const { game, form, nameEntry } = createNameEntry();
+    game.score = 500;
+    game.endGame(false);
+    nameEntry.update();
+    await vi.waitFor(() => {
+      expect(form.hidden).toBe(false);
+    });
+
+    form.querySelector('button')!.click();
+    expect(form.hidden).toBe(true);
+    expect(game.isEnteringName).toBe(false);
+
+    // A new game that starts before the list has answered
+    game.endGame(false);
+    nameEntry.update();
+    nameEntry.update();
+    game.initGame(true);
+    nameEntry.update();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(form.hidden).toBe(true);
+    expect(sent).toEqual([]);
+  });
+});

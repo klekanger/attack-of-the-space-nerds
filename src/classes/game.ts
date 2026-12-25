@@ -118,6 +118,10 @@ export class Game implements IGame {
   comboTimer: number;
   highScore: number;
   isNewHighScore: boolean;
+  // The place of the last game on the global high score list, when it got on it
+  globalRank: number | undefined;
+  // The player is typing a name for the global list. The game over screen waits for it.
+  isEnteringName: boolean;
   sfxBomb: Explosion1;
   sfxPowerUp: PowerUpPickup;
   score: number;
@@ -165,6 +169,8 @@ export class Game implements IGame {
     this.comboTimer = 0;
     this.highScore = loadHighScore();
     this.isNewHighScore = false;
+    this.globalRank = undefined;
+    this.isEnteringName = false;
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
     this.score = 0;
@@ -636,6 +642,7 @@ export class Game implements IGame {
       this.upgradeChoices = [];
       this.bombs = INITIAL_BOMBS;
       this.isNewHighScore = false;
+      this.globalRank = undefined;
       this.hasWon = false;
       this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
       this.startLevel(1);
@@ -667,7 +674,7 @@ export class Game implements IGame {
       if (this.#respawnTimer <= 0) this.respawnPlayer(true);
     }
 
-    if (this.#modeTimer) {
+    if (this.#modeTimer && !this.isEnteringName) {
       this.#modeTimer.remaining -= delta;
       if (this.#modeTimer.remaining <= 0) {
         this.gameMode = this.#modeTimer.nextMode;

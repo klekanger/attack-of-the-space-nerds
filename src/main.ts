@@ -1,6 +1,7 @@
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
 import { IntroMusic } from './classes/intro-music';
+import { NameEntry } from './classes/name-entry';
 import { TouchControls } from './classes/touch-controls';
 import { introScreenHtml } from './html/intro';
 import { loadImages } from './lib/assets';
@@ -41,13 +42,20 @@ window.addEventListener('load', () => {
     document.querySelector('#touch-controls')!
   );
 
+  const nameEntry = new NameEntry(game, document.querySelector('#name-entry')!);
+
   // The game does not fit on a phone held sideways, and a page can not stop the phone from turning.
   // So pause, and ask the player to turn it back.
   const rotateNotice: HTMLElement = document.querySelector('#rotate-notice')!;
   const sidewaysPhone = matchMedia(SIDEWAYS_PHONE);
   const showRotateNotice = () => {
-    rotateNotice.hidden = !sidewaysPhone.matches;
-    if (sidewaysPhone.matches) game.pause();
+    // The keyboard on the screen can make an upright phone look like a sideways one,
+    // so not while the player types a name
+    const isTyping = document.activeElement instanceof HTMLInputElement;
+    const isSideways = sidewaysPhone.matches && !isTyping;
+
+    rotateNotice.hidden = !isSideways;
+    if (isSideways) game.pause();
   };
 
   sidewaysPhone.addEventListener('change', showRotateNotice);
@@ -80,6 +88,7 @@ window.addEventListener('load', () => {
     remote.update(elapsed);
     introMusic.update(delta);
     touchControls.update();
+    nameEntry.update();
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {

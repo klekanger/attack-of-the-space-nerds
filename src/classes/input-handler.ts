@@ -68,7 +68,10 @@ export class InputHandler implements IInputHandler {
 
         if (gameMode === GameMode.GAMEOVER) {
           // Only a new touch starts a new game, not a finger next to the one that steered
-          if (event.touches.length === 1) this.game.initGame(true);
+          if (event.touches.length === 1 && !this.game.isEnteringName) {
+            this.game.initGame(true);
+          }
+
           return;
         }
 
@@ -134,7 +137,7 @@ export class InputHandler implements IInputHandler {
     return (
       this.game.gameMode === GameMode.IDLE ||
       (event.target instanceof Element &&
-        event.target.closest('button, #rotate-notice') !== null)
+        event.target.closest('button, #rotate-notice, #name-entry') !== null)
     );
   }
 
@@ -157,6 +160,9 @@ export class InputHandler implements IInputHandler {
   // Add keyboard event listeners
   setKeyboardEventListeners() {
     window.addEventListener('keydown', (event) => {
+      // Typing a name on the intro screen is not playing
+      if (event.target instanceof HTMLInputElement) return;
+
       const key = normalizeKey(event.key);
 
       if (key === 'p' || key === 'Escape') {
@@ -167,7 +173,11 @@ export class InputHandler implements IInputHandler {
           this.game.gameMode === GameMode.PAUSED
         ) {
           this.game.togglePause();
-        } else if (key === 'p' && this.game.gameMode === GameMode.GAMEOVER) {
+        } else if (
+          key === 'p' &&
+          this.game.gameMode === GameMode.GAMEOVER &&
+          !this.game.isEnteringName
+        ) {
           // Resets game and changes game mode to PLAYING
           this.game.initGame(true);
         }
