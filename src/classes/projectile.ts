@@ -1,6 +1,9 @@
 import { drawSprite, sprites } from '../lib/assets';
 import type { IGame, IProjectile } from '../types';
 
+// How far the laser beam flies between each change of frame
+const LASER_FLICKER_DISTANCE = 60;
+
 export class Projectile implements IProjectile {
   width: number;
   height: number;
@@ -79,19 +82,16 @@ export class LaserProjectile extends Projectile {
   constructor(game: IGame, x: number, y: number) {
     super(game, x, y);
     this.direction = 'up';
-    this.width = 10;
-    this.height = 90;
+    this.width = sprites.laser.width;
+    this.height = sprites.laser.height;
     this.speed = 1.8;
     this.piercing = true;
   }
 
   draw(context: CanvasRenderingContext2D) {
-    context.save();
-    context.globalCompositeOperation = 'lighter';
-    context.fillStyle = 'rgb(40 170 255 / 60%)';
-    context.fillRect(this.x - 4, this.y, this.width + 8, this.height);
-    context.fillStyle = 'rgb(210 245 255)';
-    context.fillRect(this.x + 2, this.y, this.width - 4, this.height);
-    context.restore();
+    // The beam flickers as it flies
+    const frame = Math.abs(Math.floor(this.y / LASER_FLICKER_DISTANCE)) % 2;
+
+    drawSprite(context, sprites.laser, this.x, this.y, frame);
   }
 }

@@ -88,6 +88,24 @@ function P.random(seed)
   end
 end
 
+-- Smooth noise that repeats after `periodX` and `periodY` cells
+function P.noise(seed, periodX, periodY)
+  local random = P.random(seed)
+  local lattice = {}
+  for i = 1, periodX * periodY do lattice[i] = random() end
+  local function at(x, y)
+    return lattice[(y % periodY) * periodX + (x % periodX) + 1]
+  end
+  return function(x, y)
+    local x0, y0 = math.floor(x), math.floor(y)
+    local fx, fy = x - x0, y - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    local top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx
+    local bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx
+    return top + (bottom - top) * fy
+  end
+end
+
 -- 4x4 ordered dither pattern, with values from 0 to 15
 local BAYER = {
   { 0, 8, 2, 10 },
@@ -413,6 +431,28 @@ function P.preview(path, names, scale)
     top = top + sheet.height + 2
   end
   image:saveAs(path)
+end
+
+-- Saves one enlarged canvas as a PNG anywhere in the project, for pictures
+-- that the game does not load as sprites (the icon in the browser tab)
+function P.export(path, canvas, scale)
+  local image = Image(canvas.width * scale, canvas.height * scale, ColorMode.RGB)
+  local palette = P.palette()
+  for y = 0, canvas.height - 1 do
+    for x = 0, canvas.width - 1 do
+      local i = canvas:get(x, y)
+      if i ~= 0 then
+        local color = palette:getColor(i)
+        local pixel = app.pixelColor.rgba(color.red, color.green, color.blue, 255)
+        for sy = 0, scale - 1 do
+          for sx = 0, scale - 1 do
+            image:drawPixel(x * scale + sx, y * scale + sy, pixel)
+          end
+        end
+      end
+    end
+  end
+  image:saveAs(app.fs.joinPath(P.root, path))
 end
 
 return P

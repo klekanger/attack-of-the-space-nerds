@@ -22,37 +22,27 @@ export const BOMB_WIDTH = sprites.enemyBomb.width;
 export const BOMB_HEIGHT = sprites.enemyBomb.height;
 
 /**
- * Draws a glowing shield around an enemy. It blinks just before it goes off.
+ * Draws a shield bubble around an enemy. It blinks just before it goes off.
  *
  * @param context { CanvasRenderingContext2D } - canvas context
  * @param enemy { IRect } - The enemy that has the shield
  * @param timeLeft { number } - Milliseconds until the shield goes off
+ * @param sprite { Sprite } - The bubble, which must be bigger than the enemy
  */
 export function drawShieldBubble(
   context: CanvasRenderingContext2D,
   enemy: IRect,
-  timeLeft: number
+  timeLeft: number,
+  sprite: Sprite = sprites.enemyShield
 ) {
   if (timeLeft < 500 && Math.floor(timeLeft / 80) % 2 === 0) return;
 
-  context.save();
-  context.globalCompositeOperation = 'lighter';
-  context.strokeStyle = 'rgb(90 200 255 / 80%)';
-  context.fillStyle = 'rgb(90 200 255 / 15%)';
-  context.lineWidth = Math.max(enemy.width / 17, 4);
-  context.beginPath();
-  context.ellipse(
-    enemy.x + enemy.width / 2,
-    enemy.y + enemy.height / 2,
-    enemy.width * 0.8,
-    enemy.height * 0.65,
-    0,
-    0,
-    2 * Math.PI
+  drawSprite(
+    context,
+    sprite,
+    enemy.x + (enemy.width - sprite.width) / 2,
+    enemy.y + (enemy.height - sprite.height) / 2
   );
-  context.fill();
-  context.stroke();
-  context.restore();
 }
 
 // **************************************

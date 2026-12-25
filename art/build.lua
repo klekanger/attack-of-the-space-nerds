@@ -1,5 +1,5 @@
 -- Draws all the artwork for the game.
--- Run it with `pnpm run art`. To draw only some files: `npm run art -- ships enemies`
+-- Run it with `pnpm run art`. To draw only some files: `pnpm run art ships enemies`
 --
 -- Each file in art/sprites draws one group of pictures. The results are saved
 -- as Aseprite files in art/aseprite (to look at or edit by hand), and as PNG
@@ -11,7 +11,7 @@ if not root then error('Run this with: pnpm run art') end
 P = dofile(app.fs.joinPath(root, 'art', 'lib', 'pixel.lua'))
 P.root = root
 
-local groups = { 'ships', 'enemies', 'bosses', 'items', 'backgrounds', 'splash' }
+local groups = { 'ships', 'enemies', 'bosses', 'items', 'effects', 'backgrounds', 'splash' }
 local everything = #groups
 if app.params.only and app.params.only ~= '' then
   groups = {}

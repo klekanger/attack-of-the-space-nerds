@@ -47,17 +47,6 @@ P.save('player-shot', P.map {
   '.f.',
 })
 
--- The bubble around the ship when the player has a shield
-local shield = P.canvas(38, 32)
-shield:ellipse(19, 16, 18.5, 15.5, 'l')
-shield:ellipse(19, 16, 17.5, 14.5, '.')
-local inner = P.canvas(38, 32)
-inner:ellipse(19, 16, 17.5, 14.5, 'm')
-inner:ellipse(20.5, 17.5, 17.5, 14.5, '.')
-shield:paste(inner, 0, 0)
-shield:set(8, 6, 'W'):set(9, 5, 'W'):set(7, 7, 'W')
-P.save('shield', shield)
-
 -- The small ship that shows how many lives are left
 P.save('life', P.canvas(10, 9):draw(0, 0, {
   '....0',
@@ -70,3 +59,6 @@ P.save('life', P.canvas(10, 9):draw(0, 0, {
   '0cb0t',
   '.00.0',
 }):mirror())
+
+-- The icon in the browser tab
+P.export('public/favicon.png', P.canvas(24, 24):paste(straight, 0, 2), 4)

@@ -1,6 +1,7 @@
 import { COMBO_WINDOW } from '../constants';
 import type { WorldDefinition } from '../levels/types';
 import { WORLDS } from '../levels/worlds';
+import { sprites } from '../lib/assets';
 import { loadHighScore, saveHighScore } from '../lib/high-score';
 import { randomBetween } from '../lib/util';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../types';
 import { Background } from './background';
 import { type Boss } from './boss';
-import { Shockwave, Spark } from './effects';
+import { Explosion, Shockwave, Spark } from './effects';
 import { EnemyBomb, type Enemy } from './enemy';
 import { InputHandler } from './input-handler';
 import { LevelRunner } from './level-runner';
@@ -34,9 +35,12 @@ const HIT_FLASH_DURATION = 80;
 const PLAYER_HIT_FREEZE = 120;
 const SPARK_COLORS = [
   'rgb(255 255 255)',
-  'rgb(255 220 120)',
-  'rgb(255 150 60)',
+  'rgb(255 240 138)',
+  'rgb(255 201 60)',
+  'rgb(240 138 44)',
 ];
+// Explosions from this size use the big explosion sprite
+const BIG_EXPLOSION_SIZE = 2;
 const INITIAL_GAMESPEED = 0.01;
 const GAMESPEED_INCREASE = 0.002;
 const INITIAL_BOMBS = 1;
@@ -741,7 +745,7 @@ export class Game implements IGame {
   }
 
   /**
-   * Creates an explosion with a shockwave, sparks and debris.
+   * Creates an explosion with a ball of fire, a shockwave, sparks and debris.
    *
    * @param target { IRect } - What to blow up
    * @param size { number } - 1 is the explosion of a normal enemy
@@ -750,7 +754,14 @@ export class Game implements IGame {
     const x = target.x + target.width / 2;
     const y = target.y + target.height / 2;
 
-    this.effects.push(new Shockwave(x, y, 110 * size, 350));
+    this.effects.push(
+      new Explosion(
+        x,
+        y,
+        size >= BIG_EXPLOSION_SIZE ? sprites.explosionBig : sprites.explosion
+      ),
+      new Shockwave(x, y, 110 * size, 350)
+    );
     this.createSparks(x, y, Math.round(24 * size), 0.5 + 0.2 * size);
     this.createParticles(Math.round(30 * size), target);
   }

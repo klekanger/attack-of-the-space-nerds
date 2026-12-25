@@ -179,11 +179,6 @@ export type IParticle = {
 
   update(delta: number): void;
   calculateVelocity(): { x: number; y: number };
-  colorVariation(
-    color: { r: number; g: number; b: number },
-    variation: number
-  ): string;
-  randomColor(): { r: number; g: number; b: number };
   draw(context: CanvasRenderingContext2D): void;
 };
 

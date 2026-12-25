@@ -1,3 +1,5 @@
+import { PIXEL_SCALE } from '../constants';
+
 /**
  * Returns a random number between two values.
  * The returned value is no lower than (and may possibly equal) min, and is less than (and not equal) max.
@@ -60,4 +62,15 @@ export function isMobile(): boolean {
   return /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(
     navigator.userAgent
   );
+}
+
+/**
+ * Rounds a position or size on the canvas to whole pixels of the artwork,
+ * so that what is drawn in code lines up with the pixel art.
+ *
+ * @param {number} value Canvas pixels
+ * @returns {number} The nearest multiple of PIXEL_SCALE
+ */
+export function snapToPixel(value: number): number {
+  return Math.round(value / PIXEL_SCALE) * PIXEL_SCALE;
 }

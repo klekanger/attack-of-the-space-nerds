@@ -60,11 +60,7 @@ Resizing of the browser window during game play messes things up. I need to fix 
 
 ## Credits
 
-Title screen graphics made by DALL-E.
-
-Some game graphics from opengameart.org. Enemies and enemy animations are made by me with DALL-E (AI generated images) and Figma.
-
-Space Shooter graphics by Kenney Vleugels (www.kenney.nl)
+All graphics are pixel art, drawn by the Lua scripts in `art/` and run through [Aseprite](https://www.aseprite.org/).
 
 Sound effects made with [ZzFX (Zuper Zmall Zound Zynth) by Frank Force](https://killedbyapixel.github.io/ZzFX/)
 

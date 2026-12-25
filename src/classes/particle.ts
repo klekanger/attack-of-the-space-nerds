@@ -1,16 +1,20 @@
-import { randomBetween } from '../lib/util';
+import { PIXEL_SCALE } from '../constants';
+import { snapToPixel } from '../lib/util';
 import type { IGame, IParticle } from '../types';
 
 // Particle speeds and fading were tuned per frame on a 60 Hz screen
 const MS_PER_TUNED_FRAME = 1000 / 60;
 const ALPHA_FADE_PER_TUNED_FRAME = 0.01;
 
-const COLOR_PALETTE = [
-  { r: 36, g: 18, b: 42 },
-  { r: 78, g: 36, b: 42 },
-  { r: 252, g: 178, b: 96 },
-  { r: 253, g: 238, b: 152 },
+// Embers and smoke, in colors from the palette of the artwork
+const COLORS = [
+  'rgb(58 64 88)',
+  'rgb(90 16 48)',
+  'rgb(168 31 60)',
+  'rgb(240 138 44)',
+  'rgb(255 201 60)',
 ];
+const FADE_STEPS = 4;
 
 export class Particle implements IParticle {
   x: number;
@@ -38,7 +42,7 @@ export class Particle implements IParticle {
     this.velocityX = velocityX;
     this.velocityY = velocityY;
     this.markedForDeletion = false;
-    this.color = this.colorVariation(this.randomColor());
+    this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
     this.currentAlpha = 1;
   }
 
@@ -85,26 +89,14 @@ export class Particle implements IParticle {
     };
   }
 
-  colorVariation(color: { r: number; g: number; b: number }, variation = 50) {
-    const r = Math.round(Math.random() * variation - variation / 2 + color.r);
-    const g = Math.round(Math.random() * variation - variation / 2 + color.g);
-    const b = Math.round(Math.random() * variation - variation / 2 + color.b);
-    const a = randomBetween(0.3, 1);
-
-    return `rgb(${r}, ${g}, ${b}, ${a})`;
-  }
-
-  randomColor() {
-    return COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)];
-  }
-
+  // A square on the pixel grid of the artwork, that fades away in steps
   draw(context: CanvasRenderingContext2D) {
-    context.beginPath();
+    const size = Math.max(snapToPixel(this.radius), PIXEL_SCALE);
+
     context.fillStyle = this.color;
-    context.globalAlpha = this.currentAlpha;
-    context.arc(this.x, this.y, this.radius, 0, 2 * Math.PI, false);
-    context.fill();
-    context.closePath();
+    context.globalAlpha =
+      Math.ceil(this.currentAlpha * FADE_STEPS) / FADE_STEPS;
+    context.fillRect(snapToPixel(this.x), snapToPixel(this.y), size, size);
     context.globalAlpha = 1;
   }
 }

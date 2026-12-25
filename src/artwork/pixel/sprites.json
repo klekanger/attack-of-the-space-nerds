@@ -13,13 +13,6 @@
     "frames": 1,
     "frameDuration": 100
   },
-  "shield": {
-    "file": "shield.png",
-    "width": 38,
-    "height": 32,
-    "frames": 1,
-    "frameDuration": 100
-  },
   "life": {
     "file": "life.png",
     "width": 10,
@@ -131,6 +124,62 @@
     "height": 14,
     "frames": 2,
     "frameDuration": 300
+  },
+  "bombIcon": {
+    "file": "bomb-icon.png",
+    "width": 8,
+    "height": 8,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "explosion": {
+    "file": "explosion.png",
+    "width": 32,
+    "height": 32,
+    "frames": 7,
+    "frameDuration": 60
+  },
+  "explosionBig": {
+    "file": "explosion-big.png",
+    "width": 64,
+    "height": 64,
+    "frames": 7,
+    "frameDuration": 70
+  },
+  "engineFlame": {
+    "file": "engine-flame.png",
+    "width": 8,
+    "height": 14,
+    "frames": 6,
+    "frameDuration": 50
+  },
+  "laser": {
+    "file": "laser.png",
+    "width": 5,
+    "height": 24,
+    "frames": 2,
+    "frameDuration": 50
+  },
+  "shield": {
+    "file": "shield.png",
+    "width": 38,
+    "height": 32,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "enemyShield": {
+    "file": "enemy-shield.png",
+    "width": 30,
+    "height": 32,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "bossShield": {
+    "file": "boss-shield.png",
+    "width": 90,
+    "height": 100,
+    "frames": 1,
+    "frameDuration": 100
   },
   "backgroundGeekBelt": {
     "file": "background-geek-belt.png",

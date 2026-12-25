@@ -1,8 +1,7 @@
-import { WEAPON_DURATION } from '../constants';
+import { PIXEL_SCALE, WEAPON_DURATION } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
-import { approach, clamp, randomBetween } from '../lib/util';
+import { approach, clamp } from '../lib/util';
 import type { IGame, IPlayer, IRect, WeaponType } from '../types';
-import { Spark } from './effects';
 import { LaserProjectile, PlayerProjectile } from './projectile';
 import { PlayerExplosion, Shoot } from './sfx';
 
@@ -18,7 +17,8 @@ const BOTTOM_MARGIN = 10;
 // The hitbox is smaller than the ship image, so that a near miss is a miss
 const HITBOX_INSET_X = 0.22;
 const HITBOX_INSET_Y = 0.2;
-const ENGINE_SPARK_INTERVAL = 20;
+// The engine flame is longer above this speed upwards, and shorter above it downwards
+const FLAME_CHANGE_SPEED = 0.1;
 const BLINK_INTERVAL = 100;
 // The sideways speeds of the projectiles of the spread shot
 const SPREAD_VELOCITIES = [-0.2, 0, 0.2];
@@ -35,7 +35,6 @@ export class Player implements IPlayer {
   maxSpeed: number;
   maxSpeedY: number;
   projectiles: PlayerProjectile[];
-  engineTrail: Spark[];
   engineTimer: number;
   shootTimer: number;
   canShoot: boolean;
@@ -59,7 +58,6 @@ export class Player implements IPlayer {
     this.maxSpeed = MAX_SPEED_X;
     this.maxSpeedY = MAX_SPEED_Y;
     this.projectiles = [];
-    this.engineTrail = [];
     this.engineTimer = 0;
     this.shootTimer = 0;
     this.canShoot = true;
@@ -90,7 +88,6 @@ export class Player implements IPlayer {
     this.weapon = 'single';
     this.weaponTimer = 0;
     this.hasShield = false;
-    this.engineTrail = [];
   }
 
   /**
@@ -117,14 +114,6 @@ export class Player implements IPlayer {
       (projectile) => !projectile.markedForDeletion
     );
 
-    for (const spark of this.engineTrail) {
-      spark.update(delta);
-    }
-
-    this.engineTrail = this.engineTrail.filter(
-      (spark) => !spark.markedForDeletion
-    );
-
     if (this.isDestroyed) return;
 
     if (this.invincibleTimer > 0) {
@@ -137,7 +126,7 @@ export class Player implements IPlayer {
     }
 
     this.move(delta);
-    this.updateEngineTrail(delta);
+    this.engineTimer += delta;
 
     // Handle player shooting
     this.shootTimer += delta;
@@ -200,28 +189,25 @@ export class Player implements IPlayer {
   }
 
   /**
-   * Adds sparks to the engine flame behind the ship.
-   *
-   * @param delta { number } - Time since last frame
+   * Draws the flickering engine flame, underneath the back of the ship.
+   * It is longer when flying up and shorter when flying down.
    */
-  updateEngineTrail(delta: number) {
-    this.engineTimer += delta;
+  drawEngineFlame(context: CanvasRenderingContext2D) {
+    const flame = sprites.engineFlame;
+    const length =
+      1 +
+      Number(this.speedY < -FLAME_CHANGE_SPEED) -
+      Number(this.speedY > FLAME_CHANGE_SPEED);
+    const flicker = Math.floor(this.engineTimer / flame.frameDuration) % 2;
 
-    while (this.engineTimer >= ENGINE_SPARK_INTERVAL) {
-      this.engineTimer -= ENGINE_SPARK_INTERVAL;
-      this.engineTrail.push(
-        new Spark({
-          x: this.x + this.width / 2 + randomBetween(-4, 4),
-          y: this.y + this.height - 6,
-          velocityX: -this.speedX * 0.3 + randomBetween(-0.02, 0.02),
-          // A longer flame when flying up, a shorter one when flying down
-          velocityY: randomBetween(0.2, 0.35) - this.speedY * 0.4,
-          life: randomBetween(220, 380),
-          radius: randomBetween(6, 11),
-          color: Math.random() < 0.5 ? 'rgb(255 150 50)' : 'rgb(120 200 255)',
-        })
-      );
-    }
+    // The sprite has two flickering frames for each of the three lengths
+    drawSprite(
+      context,
+      flame,
+      this.x + (this.width - flame.width) / 2,
+      this.y + this.height - 2 * PIXEL_SCALE,
+      length * 2 + flicker
+    );
   }
 
   /**
@@ -244,13 +230,7 @@ export class Player implements IPlayer {
       context.globalAlpha = 0.3;
     }
 
-    // The engine flame glows, and is drawn underneath the ship
-    context.globalCompositeOperation = 'lighter';
-    for (const spark of this.engineTrail) {
-      spark.draw(context);
-    }
-
-    context.globalCompositeOperation = 'source-over';
+    this.drawEngineFlame(context);
 
     // Draws the player ship to the canvas
     drawSprite(context, sprites.player, this.x, this.y, this.frame);

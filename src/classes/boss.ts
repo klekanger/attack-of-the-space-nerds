@@ -419,7 +419,12 @@ export class CaptainCool extends Boss {
     super.draw(context);
 
     if (this.isShieldUp) {
-      drawShieldBubble(context, this, BOSS_SHIELD_ON_TIME - this.shieldTimer);
+      drawShieldBubble(
+        context,
+        this,
+        BOSS_SHIELD_ON_TIME - this.shieldTimer,
+        sprites.bossShield
+      );
     }
   }
 }
