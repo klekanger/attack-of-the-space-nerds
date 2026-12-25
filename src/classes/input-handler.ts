@@ -157,6 +157,9 @@ export class InputHandler implements IInputHandler {
   // Add keyboard event listeners
   setKeyboardEventListeners() {
     window.addEventListener('keydown', (event) => {
+      // Typing a name on the intro screen is not playing
+      if (event.target instanceof HTMLInputElement) return;
+
       const key = normalizeKey(event.key);
 
       if (key === 'p' || key === 'Escape') {

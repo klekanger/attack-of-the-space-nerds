@@ -46,8 +46,13 @@ window.addEventListener('load', () => {
   const rotateNotice: HTMLElement = document.querySelector('#rotate-notice')!;
   const sidewaysPhone = matchMedia(SIDEWAYS_PHONE);
   const showRotateNotice = () => {
-    rotateNotice.hidden = !sidewaysPhone.matches;
-    if (sidewaysPhone.matches) game.pause();
+    // The keyboard on the screen can make an upright phone look like a sideways one,
+    // so not while the player types a name
+    const isTyping = document.activeElement instanceof HTMLInputElement;
+    const isSideways = sidewaysPhone.matches && !isTyping;
+
+    rotateNotice.hidden = !isSideways;
+    if (isSideways) game.pause();
   };
 
   sidewaysPhone.addEventListener('change', showRotateNotice);

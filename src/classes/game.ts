@@ -2,7 +2,9 @@ import { COMBO_WINDOW } from '../constants';
 import type { WorldDefinition } from '../levels/types';
 import { WORLDS } from '../levels/worlds';
 import { sprites } from '../lib/assets';
+import { loadPlayerName, submitScore } from '../lib/global-scores';
 import { loadHighScore, saveHighScore } from '../lib/high-score';
+import { type ScoreResult } from '../lib/leaderboard';
 import { SKILLS, type SkillName, type SkillRules } from '../lib/skills';
 import {
   LUCKY_DROPS_BONUS,
@@ -118,6 +120,12 @@ export class Game implements IGame {
   comboTimer: number;
   highScore: number;
   isNewHighScore: boolean;
+  // The name on the global high score list. Without one, the scores are not sent to it.
+  playerName: string;
+  // The place of the last game on the global high score list, when the list has answered
+  globalRank: number | undefined;
+  // The score that is on its way to the global list
+  private scoreRequest: Promise<ScoreResult | undefined> | undefined;
   sfxBomb: Explosion1;
   sfxPowerUp: PowerUpPickup;
   score: number;
@@ -165,6 +173,8 @@ export class Game implements IGame {
     this.comboTimer = 0;
     this.highScore = loadHighScore();
     this.isNewHighScore = false;
+    this.playerName = loadPlayerName();
+    this.globalRank = undefined;
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
     this.score = 0;
@@ -438,6 +448,24 @@ export class Game implements IGame {
     );
   }
 
+  // Sends the score to the global high score list, and keeps the place it got
+  async sendScore() {
+    if (!this.playerName || this.score <= 0) return;
+
+    const request = submitScore({
+      name: this.playerName,
+      score: this.score,
+      skill: this.skill,
+      level: this.level,
+      hasWon: this.hasWon,
+    });
+    this.scoreRequest = request;
+
+    const result = await request;
+    // A new game may have started while the list answered
+    if (this.scoreRequest === request) this.globalRank = result?.rank;
+  }
+
   // Saves the score as the new high score, if it is one
   updateHighScore() {
     if (this.score <= this.highScore) return;
@@ -636,6 +664,8 @@ export class Game implements IGame {
       this.upgradeChoices = [];
       this.bombs = INITIAL_BOMBS;
       this.isNewHighScore = false;
+      this.globalRank = undefined;
+      this.scoreRequest = undefined;
       this.hasWon = false;
       this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
       this.startLevel(1);
@@ -867,6 +897,7 @@ export class Game implements IGame {
   endGame(hasWon: boolean) {
     this.hasWon = hasWon;
     this.updateHighScore();
+    void this.sendScore();
     this.setTimedGameMode(
       GameMode.GAMEOVER,
       SECONDS_BEFORE_IDLE,

@@ -1,5 +1,6 @@
 import { COMBO_WINDOW } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
+import { KEPT_SCORES } from '../lib/leaderboard';
 import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
 import { GameMode, type IGame, type IUi } from '../types';
 
@@ -57,6 +58,7 @@ export class Ui implements IUi {
         } to play again`,
         this.game.isNewHighScore ? 'New high score!' : ''
       );
+      this.drawGlobalRank(context);
     }
 
     // Transition text when life is lost
@@ -103,6 +105,24 @@ export class Ui implements IUi {
         this.game.height / 2 + 70
       );
     }
+  }
+
+  // The place the game got on the global high score list, under the game over text
+  drawGlobalRank(context: CanvasRenderingContext2D) {
+    const { playerName, globalRank, score, width, height } = this.game;
+    let text = '';
+
+    if (globalRank)
+      text =
+        globalRank > KEPT_SCORES
+          ? `Not among the ${KEPT_SCORES} best in the world`
+          : `Global rank: ${globalRank}`;
+    else if (!playerName && score > 0)
+      text = 'Add your name under High scores to be ranked';
+
+    context.font = `18px '${this.fontFamily}'`;
+    context.fillStyle = 'rgba(255 255 255 / 0.6)';
+    context.fillText(text, width / 2, height / 2 + 130);
   }
 
   // The upgrades the player can choose between, as cards on a darkened screen

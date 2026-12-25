@@ -267,6 +267,9 @@ export type IGame = {
   readonly multiplier: number;
   highScore: number;
   isNewHighScore: boolean;
+  // The name on the global high score list, and the place the last game got on it
+  playerName: string;
+  globalRank: number | undefined;
   readonly gameSpeed: number;
   score: number;
   lives: number;
