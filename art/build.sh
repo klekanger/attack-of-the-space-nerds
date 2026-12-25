@@ -1,6 +1,6 @@
 #!/bin/sh
 # Draws the artwork with Aseprite. Set ASEPRITE if the program is somewhere else.
-# Usage: art/build.sh [group ...]   (ships, enemies, bosses, items, backgrounds)
+# Usage: art/build.sh [group ...]   (ships, enemies, bosses, items, effects, backgrounds, splash)
 set -e
 ASEPRITE="${ASEPRITE:-$HOME/Development/aseprite/build/bin/aseprite}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

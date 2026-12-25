@@ -4,23 +4,7 @@
 
 local WIDTH, HEIGHT = 240, 800
 
--- Smooth noise that repeats after `periodX` and `periodY` cells
-local function noise(seed, periodX, periodY)
-  local random = P.random(seed)
-  local lattice = {}
-  for i = 1, periodX * periodY do lattice[i] = random() end
-  local function at(x, y)
-    return lattice[(y % periodY) * periodX + (x % periodX) + 1]
-  end
-  return function(x, y)
-    local x0, y0 = math.floor(x), math.floor(y)
-    local fx, fy = x - x0, y - y0
-    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    local top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx
-    local bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx
-    return top + (bottom - top) * fy
-  end
-end
+local noise = P.noise
 
 -- Clouds: three layers of noise on top of each other, bent by a fourth so
 -- that they are not round blobs

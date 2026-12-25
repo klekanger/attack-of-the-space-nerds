@@ -189,25 +189,24 @@ export class Ui implements IUi {
     context.restore();
   }
 
-  // One circle for each bomb the player has, with the key that sets it off
+  // One icon for each bomb the player has, and the key that sets them off
   drawBombs(context: CanvasRenderingContext2D) {
-    context.save();
-    context.font = `16px '${this.fontFamily}'`;
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
+    const { bombs, width } = this.game;
 
-    for (let i = 0; i < this.game.bombs; i++) {
-      const x = this.game.width - i * 50 - 55;
-      const y = 95;
+    if (bombs < 1) return;
 
-      context.fillStyle = 'rgb(255 160 60)';
-      context.beginPath();
-      context.arc(x, y, 16, 0, 2 * Math.PI);
-      context.fill();
-      context.fillStyle = 'rgb(30 20 10)';
-      context.fillText('B', x + 1, y + 2);
+    const icon = sprites.bombIcon;
+
+    for (let i = 0; i < bombs; i++) {
+      drawSprite(context, icon, width - i * 50 - 55 - icon.width / 2, 79);
     }
 
+    context.save();
+    context.font = `16px '${this.fontFamily}'`;
+    context.textAlign = 'right';
+    context.textBaseline = 'middle';
+    context.fillStyle = 'rgb(240 138 44)';
+    context.fillText('B', width - bombs * 50 - 30, 97);
     context.restore();
   }
 

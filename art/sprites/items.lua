@@ -53,7 +53,7 @@ P.save('power-up-shield', capsule('4', '6', {
 }), 0.3)
 
 -- A bomb with a burning fuse
-P.save('power-up-bomb', capsule('o', 'z', {
+local bomb = {
   '.....z.y',
   '....v.o.',
   '..aav...',
@@ -62,4 +62,8 @@ P.save('power-up-bomb', capsule('o', 'z', {
   'abbaaaa.',
   '.aaaaa..',
   '..aaa...',
-}), 0.3)
+}
+P.save('power-up-bomb', capsule('o', 'z', bomb), 0.3)
+
+-- The bombs the player has, shown at the top of the screen. Lighter, to stand out against space.
+P.save('bomb-icon', P.canvas(8, 8):draw(0, 0, bomb):recolored('bc ab'))
