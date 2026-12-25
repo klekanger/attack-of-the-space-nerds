@@ -1,6 +1,7 @@
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
 import { IntroMusic } from './classes/intro-music';
+import { NameEntry } from './classes/name-entry';
 import { TouchControls } from './classes/touch-controls';
 import { introScreenHtml } from './html/intro';
 import { loadImages } from './lib/assets';
@@ -40,6 +41,8 @@ window.addEventListener('load', () => {
     game,
     document.querySelector('#touch-controls')!
   );
+
+  const nameEntry = new NameEntry(game, document.querySelector('#name-entry')!);
 
   // The game does not fit on a phone held sideways, and a page can not stop the phone from turning.
   // So pause, and ask the player to turn it back.
@@ -85,6 +88,7 @@ window.addEventListener('load', () => {
     remote.update(elapsed);
     introMusic.update(delta);
     touchControls.update();
+    nameEntry.update();
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {

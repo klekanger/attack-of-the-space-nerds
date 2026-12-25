@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestGame, holdWaves } from '../test/create-game';
+import { NameEntry } from '../classes/name-entry';
+import { advance, createTestGame, holdWaves } from '../test/create-game';
+import { GameMode } from '../types';
+import { loadPlayerName } from './global-scores';
 import {
   cleanName,
   parseEntries,
   parseResult,
   parseSubmission,
+  reachesList,
   type ScoreSubmission,
 } from './leaderboard';
 
@@ -15,14 +19,6 @@ const submission: ScoreSubmission = {
   level: 3,
   hasWon: false,
 };
-
-// Makes `fetch` answer with the given value as JSON, and returns the mock to see what was sent
-function answerWith(value: unknown) {
-  const fetchMock = vi.fn<typeof fetch>(async () => Response.json(value));
-  vi.stubGlobal('fetch', fetchMock);
-
-  return fetchMock;
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,60 +63,118 @@ describe('What the high score list accepts', () => {
   });
 });
 
-describe('The game and the high score list', () => {
-  it('sends the score when the game is over, and keeps the place it got', async () => {
-    const fetchMock = answerWith({ rank: 4, top: [] });
-    const game = createTestGame();
-    holdWaves(game);
-    game.playerName = 'KURT';
-    game.score = 1200;
+describe('Asking for a name after a game', () => {
+  const entry = { ...submission, time: 1 };
+  let sent: unknown[] = [];
 
-    game.endGame(false);
-    await vi.waitFor(() => {
-      expect(game.globalRank).toBe(4);
-    });
-
-    const [path, request] = fetchMock.mock.calls[0];
-    expect(path).toBe('/api/scores');
-    expect(JSON.parse(request?.body as string)).toEqual({
-      name: 'KURT',
-      score: 1200,
-      skill: 'easy',
-      level: 1,
-      hasWon: false,
-    });
-  });
-
-  it('sends nothing without a name or without points', () => {
-    const fetchMock = answerWith({ rank: 1, top: [] });
-    const game = createTestGame();
-    game.score = 1200;
-    game.endGame(false);
-
-    game.initGame(true);
-    game.playerName = 'KURT';
-    game.endGame(false);
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('forgets the place when a new game has started before the list answered', async () => {
-    const answer = Promise.withResolvers<Response>();
+  // The list answers with the given scores, and gives every new score second place
+  function listWith(top: unknown[]) {
+    sent = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn<typeof fetch>(async () => answer.promise)
-    );
-    const game = createTestGame();
-    game.playerName = 'KURT';
-    game.score = 1200;
+      vi.fn<typeof fetch>(async (_path, request) => {
+        if (request?.method !== 'POST') return Response.json(top);
 
+        sent.push(JSON.parse(request.body as string));
+        return Response.json({ rank: 2, top: [] });
+      })
+    );
+  }
+
+  function createNameEntry() {
+    document.body.innerHTML = `
+      <form id="name-entry" hidden>
+        <input id="player-name" />
+        <button id="btn-name-skip" type="button"></button>
+      </form>`;
+    const form = document.querySelector<HTMLFormElement>('#name-entry')!;
+    const game = createTestGame();
+    holdWaves(game);
+    const nameEntry = new NameEntry(game, form);
+
+    return { game, form, nameEntry, input: form.querySelector('input')! };
+  }
+
+  it('says which scores reach the list', () => {
+    const full = Array.from({ length: 10 }, () => entry);
+
+    expect(reachesList(1, [])).toBe(true);
+    expect(reachesList(0, [])).toBe(false);
+    expect(reachesList(1201, full)).toBe(true);
+    expect(reachesList(1200, full)).toBe(false);
+  });
+
+  it('asks for a name when the score reaches the list, and sends it', async () => {
+    listWith([entry]);
+    const { game, form, nameEntry, input } = createNameEntry();
+    game.score = 500;
     game.endGame(false);
-    game.initGame(true);
-    answer.resolve(Response.json({ rank: 4, top: [] }));
+    nameEntry.update();
+
+    await vi.waitFor(() => {
+      expect(form.hidden).toBe(false);
+    });
+    expect(game.isEnteringName).toBe(true);
+
+    // The game over screen waits while the name is typed
+    advance(game, 30_000);
+    expect(game.gameMode).toBe(GameMode.GAMEOVER);
+
+    input.value = ' kurt ';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    await vi.waitFor(() => {
+      expect(game.globalRank).toBe(2);
+    });
+    expect(form.hidden).toBe(true);
+    expect(game.isEnteringName).toBe(false);
+    expect(sent).toEqual([
+      { name: 'KURT', score: 500, skill: 'easy', level: 1, hasWon: false },
+    ]);
+
+    // The name is there the next time
+    expect(loadPlayerName()).toBe('KURT');
+  });
+
+  it('does not ask when the score is too low for the list', async () => {
+    listWith(Array.from({ length: 10 }, () => entry));
+    const { game, form, nameEntry } = createNameEntry();
+    game.score = 500;
+    game.endGame(false);
+    nameEntry.update();
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
     });
 
-    expect(game.globalRank).toBeUndefined();
+    expect(form.hidden).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('sends nothing when the player skips, or starts a new game', async () => {
+    listWith([]);
+    const { game, form, nameEntry } = createNameEntry();
+    game.score = 500;
+    game.endGame(false);
+    nameEntry.update();
+    await vi.waitFor(() => {
+      expect(form.hidden).toBe(false);
+    });
+
+    form.querySelector('button')!.click();
+    expect(form.hidden).toBe(true);
+    expect(game.isEnteringName).toBe(false);
+
+    // A new game that starts before the list has answered
+    game.endGame(false);
+    nameEntry.update();
+    nameEntry.update();
+    game.initGame(true);
+    nameEntry.update();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(form.hidden).toBe(true);
+    expect(sent).toEqual([]);
   });
 });

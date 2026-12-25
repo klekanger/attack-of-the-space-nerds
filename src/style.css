@@ -303,6 +303,11 @@ body {
   cursor: pointer;
 }
 
+.panel-buttons {
+  display: flex;
+  column-gap: 1rem;
+}
+
 #scores-list {
   width: 100%;
   margin: 0;

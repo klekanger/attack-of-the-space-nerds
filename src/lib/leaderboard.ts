@@ -40,6 +40,13 @@ export type ScoreResult = {
 };
 
 /**
+ * True when a score is good enough for the list that is shown.
+ */
+export function reachesList(score: number, top: ScoreEntry[]): boolean {
+  return score > 0 && (top.length < LIST_LENGTH || score > top.at(-1)!.score);
+}
+
+/**
  * Makes a name fit the list: upper case, only letters, digits and a few signs, and not too long.
  * Returns an empty text when nothing is left.
  */

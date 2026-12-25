@@ -1,15 +1,10 @@
 import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { saveAudioEnabled } from './lib/audio-setting';
-import { fetchScores, savePlayerName } from './lib/global-scores';
-import { cleanName, MAX_NAME_LENGTH } from './lib/leaderboard';
+import { fetchScores, loadPlayerName } from './lib/global-scores';
 import { loadSkill, saveSkill, SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
-import {
-  type IGame,
-  type IRemoteController,
-  type ISetupIntroScreen,
-} from './types';
+import { type IRemoteController, type ISetupIntroScreen } from './types';
 
 const PHONE_STATUS_TEXTS: Record<IRemoteController['status'], string> = {
   connecting: 'Connecting...',
@@ -71,18 +66,14 @@ function setupPhoneController(remote: IRemoteController) {
 }
 
 /**
- * Sets up the button and the panel with the global high score list, where the player also
- * chooses the name that their own scores get on it.
- *
- * @param game { IGame } - The game instance
+ * Sets up the button and the panel with the global high score list.
  */
-function setupHighScores(game: IGame) {
+function setupHighScores() {
   const scoresButton: HTMLButtonElement =
     document.querySelector('#btn-scores')!;
   const panel: HTMLElement = document.querySelector('#scores-panel')!;
   const list: HTMLElement = document.querySelector('#scores-list')!;
   const status: HTMLElement = document.querySelector('#scores-status')!;
-  const nameInput: HTMLInputElement = document.querySelector('#player-name')!;
   const closeButton: HTMLButtonElement =
     document.querySelector('#btn-scores-close')!;
 
@@ -97,12 +88,15 @@ function setupHighScores(game: IGame) {
       return;
     }
 
+    // The name the player used the last time they got on the list
+    const playerName = loadPlayerName();
+
     status.textContent = scores.length === 0 ? 'No scores yet' : '';
 
     list.replaceChildren(
       ...scores.map((entry, index) => {
         const row = document.createElement('li');
-        row.classList.toggle('own', entry.name === game.playerName);
+        row.classList.toggle('own', entry.name === playerName);
 
         const columns = {
           rank: `${index + 1}.`,
@@ -127,27 +121,6 @@ function setupHighScores(game: IGame) {
     panel.hidden = true;
     scoresButton.focus();
   };
-
-  nameInput.maxLength = MAX_NAME_LENGTH;
-  nameInput.value = game.playerName;
-
-  nameInput.addEventListener('input', () => {
-    game.playerName = cleanName(nameInput.value);
-    savePlayerName(game.playerName);
-  });
-
-  // Show the name as it will be on the list
-  nameInput.addEventListener('change', () => {
-    nameInput.value = game.playerName;
-  });
-
-  nameInput.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-
-    // Without this, the same key press clicks the button that gets the focus, and opens the panel again
-    event.preventDefault();
-    close();
-  });
 
   scoresButton.addEventListener('click', () => {
     panel.hidden = false;
@@ -208,7 +181,7 @@ export function setupIntroScreen({
     skillButtons.append(button);
   }
 
-  setupHighScores(game);
+  setupHighScores();
   setupPhoneController(remote);
 
   const audioToggleButton: HTMLButtonElement =

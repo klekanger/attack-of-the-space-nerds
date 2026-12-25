@@ -22,8 +22,6 @@ export const introScreenHtml = `
     <div id="scores-title" class="panel-title">High scores</div>
     <ol id="scores-list"></ol>
     <div id="scores-status" role="status"></div>
-    <label for="player-name">Your name on the list</label>
-    <input id="player-name" type="text" autocomplete="off" spellcheck="false" />
     <button id="btn-scores-close" class="btn-panel-close">Close</button>
   </div>
 
