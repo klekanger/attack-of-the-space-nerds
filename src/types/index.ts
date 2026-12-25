@@ -160,6 +160,9 @@ export type IPlayer = {
   weaponDuration: number;
   hasShield: boolean;
   shotsPerSecond: number;
+  dragTarget: { x: number; y: number } | undefined;
+  steerBy(distanceX: number, distanceY: number): void;
+  stopSteering(): void;
   sfxShoot: IShoot;
   sfxPlayerExplosion: IPlayerExplosion;
 
@@ -215,7 +218,7 @@ export type IInputHandler = {
   setKeyboardEventListeners(): void;
   setMouseEventListeners(): void;
   getMousePosition(
-    event: MouseEvent,
+    event: MouseEvent | TouchInit,
     canvas: HTMLCanvasElement
   ): { x: number; y: number };
 };
@@ -271,6 +274,8 @@ export type IGame = {
   readonly difficulty: number;
   gameMode: GameMode;
   audioEnabled: boolean;
+  // The player has touched the screen, so show the buttons and texts for touch
+  usesTouch: boolean;
   update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
   enemyShoot(enemy: IEnemy): void;

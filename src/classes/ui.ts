@@ -52,9 +52,9 @@ export class Ui implements IUi {
       this.drawCenterText(
         context,
         this.game.hasWon ? 'You win!' : 'Game Over',
-        this.game.hasWon
-          ? 'The galaxy is safe. Press P to play again'
-          : 'Press P to play again',
+        `${this.game.hasWon ? 'The galaxy is safe. ' : ''}${
+          this.game.usesTouch ? 'Tap' : 'Press P'
+        } to play again`,
         this.game.isNewHighScore ? 'New high score!' : ''
       );
     }
@@ -67,7 +67,11 @@ export class Ui implements IUi {
     if (this.game.gameMode === GameMode.UPGRADE) this.drawUpgrades(context);
 
     if (this.game.gameMode === GameMode.PAUSED) {
-      this.drawCenterText(context, 'Paused', 'Press P to continue');
+      this.drawCenterText(
+        context,
+        'Paused',
+        this.game.usesTouch ? 'Tap to continue' : 'Press P to continue'
+      );
     }
 
     context.restore();
@@ -160,7 +164,7 @@ export class Ui implements IUi {
     context.font = `16px '${this.fontFamily}'`;
     context.fillStyle = 'rgb(216 222 234)';
     context.fillText(
-      'Press the number, or click a card',
+      this.game.usesTouch ? 'Tap a card' : 'Press the number, or click a card',
       width / 2,
       cards[0].y + cards[0].height + 60
     );
@@ -269,6 +273,9 @@ export class Ui implements IUi {
     for (let i = 0; i < bombs; i++) {
       drawSprite(context, icon, width - i * 50 - 55 - icon.width / 2, 79);
     }
+
+    // The key that sets off a bomb. With touch there is a button for it.
+    if (this.game.usesTouch) return;
 
     context.save();
     context.font = `16px '${this.fontFamily}'`;

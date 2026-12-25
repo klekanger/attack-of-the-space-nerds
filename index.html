@@ -23,6 +23,15 @@
       <canvas id="canvas1"></canvas>
       <div id="intro"></div>
     </div>
+    <div id="touch-controls" hidden>
+      <button id="btn-touch-pause" type="button" aria-label="Pause">
+        <span class="pause-icon"></span>
+      </button>
+      <button id="btn-touch-bomb" type="button" aria-label="Bomb">
+        <img id="touch-bomb-icon" alt="" width="32" height="32" />
+        <span id="touch-bomb-count"></span>
+      </button>
+    </div>
     <!-- Main game script-->
     <script type="module" src="/src/main.ts"></script>
   </body>

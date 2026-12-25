@@ -19,6 +19,10 @@ const DECELERATION = 0.003;
 const TOP_LIMIT = 0.5;
 const EDGE_MARGIN = 5;
 const BOTTOM_MARGIN = 10;
+// How much faster than with the keys the ship moves to where a finger has dragged it
+const DRAG_SPEED = 3;
+// The ship leans into the turn when it is further than this from where it is dragged to
+const DRAG_TURN_DISTANCE = 8;
 // The hitbox is smaller than the ship image, so that a near miss is a miss
 const HITBOX_INSET_X = 0.22;
 const HITBOX_INSET_Y = 0.2;
@@ -52,6 +56,8 @@ export class Player implements IPlayer {
   weaponDuration: number;
   hasShield: boolean;
   shotsPerSecond: number;
+  // Where a finger has dragged the ship to. The keys steer when there is none.
+  dragTarget: { x: number; y: number } | undefined;
   sfxShoot: Shoot;
   sfxPlayerExplosion: PlayerExplosion;
 
@@ -90,6 +96,7 @@ export class Player implements IPlayer {
     this.y = this.game.height - this.height - BOTTOM_MARGIN;
     this.speedX = 0;
     this.speedY = 0;
+    this.dragTarget = undefined;
     this.frame = 1;
     this.canShoot = true;
     this.isDestroyed = false;
@@ -107,6 +114,33 @@ export class Player implements IPlayer {
     this.weaponDuration =
       WEAPON_DURATION * (1 + this.game.upgrades.overclock * OVERCLOCK_BONUS);
     this.weaponTimer = this.weaponDuration;
+  }
+
+  /**
+   * Steers the ship with a finger: it flies to where it was, plus how far the finger has moved.
+   * The finger can be anywhere on the screen, so that it does not cover the ship.
+   *
+   * @param distanceX { number } - How far the finger has moved, in canvas pixels
+   * @param distanceY { number } - How far the finger has moved, in canvas pixels
+   */
+  steerBy(distanceX: number, distanceY: number) {
+    const { minX, maxX, minY, maxY } = this.limits;
+    const from = this.dragTarget ?? { x: this.x, y: this.y };
+
+    // Keeping the target inside the limits makes the ship turn back at once when the finger does
+    this.dragTarget = {
+      x: clamp(from.x + distanceX, minX, maxX),
+      y: clamp(from.y + distanceY, minY, maxY),
+    };
+  }
+
+  // The finger is lifted: stop where the ship is
+  stopSteering() {
+    if (!this.dragTarget) return;
+
+    this.dragTarget = undefined;
+    this.speedX = 0;
+    this.speedY = 0;
   }
 
   /**
@@ -158,6 +192,13 @@ export class Player implements IPlayer {
    * @param delta { number } - Time since last frame
    */
   move(delta: number) {
+    const boost = 1 + this.game.upgrades.thrusters * THRUSTERS_BONUS;
+
+    if (this.dragTarget) {
+      this.moveToDragTarget(delta, boost);
+      return;
+    }
+
     const { keys } = this.game;
     const left = keys.includes('ArrowLeft') || keys.includes('a');
     const right = keys.includes('ArrowRight') || keys.includes('d');
@@ -165,7 +206,6 @@ export class Player implements IPlayer {
     const down = keys.includes('ArrowDown') || keys.includes('s');
     const directionX = Number(right) - Number(left);
     const directionY = Number(down) - Number(up);
-    const boost = 1 + this.game.upgrades.thrusters * THRUSTERS_BONUS;
 
     this.speedX = approach(
       this.speedX,
@@ -184,10 +224,7 @@ export class Player implements IPlayer {
     this.frame = directionX + 1;
 
     // Stop at the boundaries
-    const minX = EDGE_MARGIN;
-    const maxX = this.game.width - this.width - EDGE_MARGIN;
-    const minY = this.game.height * TOP_LIMIT;
-    const maxY = this.game.height - this.height - BOTTOM_MARGIN;
+    const { minX, maxX, minY, maxY } = this.limits;
 
     if (this.x < minX || this.x > maxX) {
       this.x = clamp(this.x, minX, maxX);
@@ -198,6 +235,40 @@ export class Player implements IPlayer {
       this.y = clamp(this.y, minY, maxY);
       this.speedY = 0;
     }
+  }
+
+  // Flies straight to where the finger has dragged the ship, without the slow start and stop of the keys
+  moveToDragTarget(delta: number, boost: number) {
+    const target = this.dragTarget!;
+    const distanceX = target.x - this.x;
+    const x = approach(
+      this.x,
+      target.x,
+      this.maxSpeed * DRAG_SPEED * boost * delta
+    );
+    const y = approach(
+      this.y,
+      target.y,
+      this.maxSpeedY * DRAG_SPEED * boost * delta
+    );
+
+    // The speed is what the engine flame is drawn from
+    this.speedX = (x - this.x) / delta;
+    this.speedY = (y - this.y) / delta;
+    this.x = x;
+    this.y = y;
+    this.frame =
+      Math.abs(distanceX) > DRAG_TURN_DISTANCE ? Math.sign(distanceX) + 1 : 1;
+  }
+
+  // How far the ship can fly in each direction
+  get limits() {
+    return {
+      minX: EDGE_MARGIN,
+      maxX: this.game.width - this.width - EDGE_MARGIN,
+      minY: this.game.height * TOP_LIMIT,
+      maxY: this.game.height - this.height - BOTTOM_MARGIN,
+    };
   }
 
   /**

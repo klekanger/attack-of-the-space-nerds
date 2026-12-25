@@ -25,6 +25,8 @@ export class InputHandler implements IInputHandler {
   isMouseDown: boolean;
   intervalId: number | undefined;
   previousMouseX: number;
+  // The finger that steers the ship, and where on the screen it was last
+  steeringTouch: { id: number; x: number; y: number } | undefined;
 
   constructor(private readonly game: IGame) {
     this.canvas = game.canvas;
@@ -39,49 +41,117 @@ export class InputHandler implements IInputHandler {
     this.setTouchEventListeners();
   }
 
-  // Add touch event listeners
+  /**
+   * Touch: the ship follows the movement of the first finger, and shoots while it is down.
+   * The listeners are on the whole page, so that the finger can also be outside the canvas.
+   */
   setTouchEventListeners() {
-    this.canvas.addEventListener('touchstart', (event) => {
-      event.preventDefault();
+    // Not passive, to be able to stop the browser from scrolling and zooming
+    const options = { passive: false };
 
-      // A touch continues a paused game
-      if (this.game.gameMode === GameMode.PAUSED) {
-        this.game.togglePause();
-        return;
+    document.addEventListener(
+      'touchstart',
+      (event) => {
+        if (this.ignoresTouch(event)) return;
+
+        event.preventDefault();
+        this.game.usesTouch = true;
+
+        const touch = event.changedTouches[0];
+        const { gameMode } = this.game;
+
+        if (gameMode === GameMode.UPGRADE) {
+          const { x, y } = this.getMousePosition(touch, this.canvas);
+          this.game.chooseUpgradeAt(x, y);
+          return;
+        }
+
+        if (gameMode === GameMode.GAMEOVER) {
+          // Only a new touch starts a new game, not a finger next to the one that steered
+          if (event.touches.length === 1) this.game.initGame(true);
+          return;
+        }
+
+        // A second finger on the screen sets off a bomb
+        if (this.steeringTouch) {
+          this.game.useBomb();
+          return;
+        }
+
+        // A touch continues a paused game
+        if (gameMode === GameMode.PAUSED) this.game.togglePause();
+
+        this.steeringTouch = {
+          id: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+        };
+        if (!this.game.keys.includes(' ')) this.game.keys.push(' ');
+      },
+      options
+    );
+
+    document.addEventListener(
+      'touchmove',
+      (event) => {
+        if (this.ignoresTouch(event)) return;
+
+        event.preventDefault();
+
+        const steering = this.steeringTouch;
+        const touch = [...event.changedTouches].find(
+          (touch) => touch.identifier === steering?.id
+        );
+
+        if (!steering || !touch) return;
+
+        const scale = this.canvasScale;
+
+        this.game.player.steerBy(
+          (touch.clientX - steering.x) * scale,
+          (touch.clientY - steering.y) * scale
+        );
+        steering.x = touch.clientX;
+        steering.y = touch.clientY;
+      },
+      options
+    );
+
+    const endTouch = (event: TouchEvent) => {
+      const id = this.steeringTouch?.id;
+
+      if ([...event.changedTouches].some((touch) => touch.identifier === id)) {
+        this.stopSteering();
       }
+    };
 
-      const { x, y } = this.getMousePosition(event.touches[0], this.canvas);
+    document.addEventListener('touchend', endTouch);
+    document.addEventListener('touchcancel', endTouch);
+  }
 
-      if (this.game.gameMode === GameMode.UPGRADE) {
-        this.game.chooseUpgradeAt(x, y);
-        return;
-      }
+  // The intro screen and the buttons on the page handle their own touches
+  ignoresTouch(event: TouchEvent): boolean {
+    return (
+      this.game.gameMode === GameMode.IDLE ||
+      (event.target instanceof Element &&
+        event.target.closest('button') !== null)
+    );
+  }
 
-      // A second finger on the screen sets off a bomb
-      if (event.touches.length > 1) {
-        this.game.useBomb();
-        return;
-      }
+  // The steering finger is gone: stop the ship and the shooting
+  stopSteering() {
+    if (!this.steeringTouch) return;
 
-      if (x < this.game.player.x) {
-        this.game.keys = ['ArrowLeft', ' '];
-      } else if (x > this.game.player.x) {
-        this.game.keys = ['ArrowRight', ' '];
-      }
-    });
+    this.steeringTouch = undefined;
+    this.game.player.stopSteering();
+    this.game.keys = this.game.keys.filter((key) => key !== ' ');
+  }
 
-    this.canvas.addEventListener('touchend', (event) => {
-      event.preventDefault();
+  // How many canvas pixels one pixel on the screen is
+  get canvasScale(): number {
+    const { width } = this.canvas.getBoundingClientRect();
 
-      // Keep moving and shooting when a second finger (that set off a bomb) is lifted
-      if (event.touches.length === 0) this.game.keys = [];
-    });
-
-    this.canvas.addEventListener('touchcancel', (event) => {
-      event.preventDefault();
-
-      this.isMouseDown = false;
-    });
+    return width > 0 ? this.canvas.width / width : 1;
   }
 
   // Add keyboard event listeners
@@ -124,6 +194,7 @@ export class InputHandler implements IInputHandler {
 
     // Pause when the player leaves the window. The keyup events are not received then, so release all keys.
     window.addEventListener('blur', () => {
+      this.stopSteering();
       this.game.keys = [];
       this.game.pause();
     });

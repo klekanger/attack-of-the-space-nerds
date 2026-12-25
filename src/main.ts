@@ -1,6 +1,7 @@
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
 import { IntroMusic } from './classes/intro-music';
+import { TouchControls } from './classes/touch-controls';
 import { introScreenHtml } from './html/intro';
 import { loadImages } from './lib/assets';
 import { loadAudioEnabled } from './lib/audio-setting';
@@ -31,6 +32,11 @@ window.addEventListener('load', () => {
   const introPlaceholder: HTMLElement = document.querySelector('#intro')!;
   const introMusic = new IntroMusic(startScreenMusic);
 
+  const touchControls = new TouchControls(
+    game,
+    document.querySelector('#touch-controls')!
+  );
+
   // A phone can be used as controller. It can also start a game from the intro screen.
   const remote = new RemoteController(game, () => {
     introPlaceholder.innerHTML = '';
@@ -57,6 +63,7 @@ window.addEventListener('load', () => {
 
     remote.update(elapsed);
     introMusic.update(delta);
+    touchControls.update();
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {

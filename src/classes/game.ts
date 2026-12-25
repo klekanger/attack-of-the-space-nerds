@@ -110,6 +110,7 @@ export class Game implements IGame {
   effects: IEffect[];
   powerUps: PowerUp[];
   bombs: number;
+  usesTouch: boolean;
   skill: SkillName;
   upgrades: Record<UpgradeName, number>;
   upgradeChoices: UpgradeName[];
@@ -156,6 +157,7 @@ export class Game implements IGame {
     this.effects = [];
     this.powerUps = [];
     this.bombs = INITIAL_BOMBS;
+    this.usesTouch = false;
     this.skill = 'easy'; // The intro screen sets what the player has chosen
     this.upgrades = noUpgrades();
     this.upgradeChoices = [];

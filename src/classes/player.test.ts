@@ -114,3 +114,84 @@ describe('keyboard', () => {
     expect(game.keys).toEqual([]);
   });
 });
+
+// A touch event with the fingers that jsdom can not create itself
+function touchEvent(
+  type: string,
+  changed: Array<{ identifier: number; clientX: number; clientY: number }>,
+  touches = changed
+) {
+  return Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+    changedTouches: changed,
+    touches,
+  });
+}
+
+describe('touch', () => {
+  it('moves the ship as far as the finger moves, and shoots while it is down', () => {
+    const game = createTestGame();
+    const { player } = game;
+    const { x, y } = player;
+
+    document.dispatchEvent(
+      touchEvent('touchstart', [{ identifier: 1, clientX: 500, clientY: 900 }])
+    );
+    expect(game.usesTouch).toBe(true);
+    expect(game.keys).toEqual([' ']);
+
+    document.dispatchEvent(
+      touchEvent('touchmove', [{ identifier: 1, clientX: 440, clientY: 860 }])
+    );
+    for (let i = 0; i < 30; i++) player.update(10);
+
+    expect(player.x).toBe(x - 60);
+    expect(player.y).toBe(y - 40);
+    expect(player.projectiles.length).toBeGreaterThan(0);
+
+    document.dispatchEvent(
+      touchEvent(
+        'touchend',
+        [{ identifier: 1, clientX: 440, clientY: 860 }],
+        []
+      )
+    );
+    player.update(10);
+    expect(game.keys).toEqual([]);
+    expect(player.dragTarget).toBeUndefined();
+    expect(player.x).toBe(x - 60);
+  });
+
+  it('does not drag the ship past the edge, and turns back at once', () => {
+    const game = createTestGame();
+    const { player } = game;
+
+    player.steerBy(5000, 5000);
+    for (let i = 0; i < 100; i++) player.update(10);
+    const { maxX, maxY } = player.limits;
+    expect(player.x).toBe(maxX);
+    expect(player.y).toBe(maxY);
+
+    player.steerBy(-10, 0);
+    player.update(10);
+    expect(player.x).toBe(maxX - 10);
+  });
+
+  it('sets off a bomb with a second finger, and continues a paused game', () => {
+    const game = createTestGame();
+    const first = { identifier: 1, clientX: 100, clientY: 100 };
+    const second = { identifier: 2, clientX: 300, clientY: 100 };
+
+    game.pause();
+    document.dispatchEvent(touchEvent('touchstart', [first]));
+    expect(game.gameMode).toBe('PLAYING');
+
+    const { bombs } = game;
+    document.dispatchEvent(touchEvent('touchstart', [second], [first, second]));
+    expect(game.bombs).toBe(bombs - 1);
+
+    // Lifting the second finger does not stop the ship
+    document.dispatchEvent(touchEvent('touchend', [second], [first]));
+    expect(game.keys).toEqual([' ']);
+    document.dispatchEvent(touchEvent('touchend', [first], []));
+  });
+});
