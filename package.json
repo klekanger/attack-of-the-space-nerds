@@ -6,13 +6,17 @@
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "dev:phone": "vite --host",
+    "types": "wrangler types worker/worker-configuration.d.ts",
+    "typecheck": "pnpm run types && tsc && tsc -p worker",
+    "build": "pnpm run typecheck && vite build",
     "preview": "vite preview",
-    "lint": "xo && prettier --check src \"*.{js,cjs,json,md,html}\"",
-    "format": "prettier --write src \"*.{js,cjs,json,md,html}\"",
+    "deploy": "pnpm run build && wrangler deploy",
+    "lint": "xo && prettier --check src worker \"*.{js,cjs,json,jsonc,md,html}\"",
+    "format": "prettier --write src worker \"*.{js,cjs,json,jsonc,md,html}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "tsc && pnpm run lint && pnpm test",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm test",
     "art": "art/build.sh"
   },
   "devDependencies": {
@@ -23,9 +27,11 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
+    "wrangler": "^4.177.0",
     "xo": "^5.0.1"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "zzfx": "^1.4.0"
   }
 }

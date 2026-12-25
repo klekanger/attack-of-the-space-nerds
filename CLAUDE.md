@@ -8,9 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Use pnpm.
 
-- `pnpm run dev`: Vite dev server
-- `pnpm run build`: type check (`tsc`, no emit), then `vite build` to `dist/`
+- `pnpm run dev`: Vite dev server. It also starts the Worker with `wrangler dev` on port 8787, and passes `/api` on to it.
+- `pnpm run dev:phone`: the same, but reachable from other devices on the local network, to test the phone controller with a real phone
+- `pnpm run build`: type check, then `vite build` to `dist/`
 - `pnpm run check`: type check, lint and tests; run it before finishing a change
+- `pnpm run typecheck`: writes the Worker's types (`wrangler types`), then `tsc` for `src` and for `worker`
+- `pnpm run deploy`: build, then `wrangler deploy` to Cloudflare (needs `wrangler login` first; ask before running it)
 - `pnpm test`: Vitest, run once (`pnpm run test:watch` to watch)
 - `pnpm vitest run src/classes/game.test.ts`: one test file; add `-t "name"` for one test
 - `pnpm run art`: draws all the artwork again with Aseprite (see Artwork)
@@ -69,6 +72,8 @@ Do not use `setTimeout` for game logic. Timed mode changes go through `Game.setT
 **Sprites.** `src/lib/assets.ts` makes one shared `Sprite` for each entry in `sprites.json` (`sprites.scaryGeek` is `scary-geek.png`); the game loop starts when they have loaded. One pixel of artwork is `PIXEL_SCALE` (4) canvas pixels, so the 960x1600 canvas is a 240x400 grid. Draw with `drawSprite`, which enlarges the frame and rounds the position; image smoothing is turned off on the canvas in `main.ts`. An entity gets its size from its sprite (`Enemy.setSprite`), so do not write sizes in the classes.
 
 **Debugging.** In development the game is available as `game` in the browser console, for example `game.startLevel(8)` (the levels are numbered from 1 across all worlds, four in each world), `game.levelRunner.skipWaves()` to go straight to the boss, or `game.player.setWeapon('laser')`.
+
+**Phone controller.** A phone can be the controller for a game on a computer. The intro screen shows a QR code with a link to `controller.html#CODE`, a second page in the same Vite project (`src/controller/`). The game ("host") and the phone ("controller") each open a WebSocket to the room with that code: a Durable Object in the Cloudflare Worker (`worker/index.ts`, configured in `wrangler.jsonc`), which passes everything from one on to the other. `Link` (`src/remote/link.ts`, used by both pages) also uses the room to set up a WebRTC data channel, and sends on that when it is open, so that the button presses go straight from the phone to the computer; the room is the way around when that fails. `RemoteController` (`src/remote/remote-controller.ts`, created in `main.ts`, `remote` in the dev console) does what the phone asks for: it writes the held keys to `game.keys`, like touch input does, and calls `useBomb`, `togglePause`, `chooseUpgrade` and `initGame`. It sends the phone a status (mode, lives, bombs, score, upgrade choices) when that changes, and pauses the game when the phone disappears. The messages are in `src/remote/protocol.ts`; everything that arrives is checked with the `parse*` functions there before it is used. The Worker has its own `worker/tsconfig.json` (no DOM), and may only import files from `src` that work without the DOM (`room-code.ts`).
 
 **Coordinates.** The canvas is a fixed 960x1600 and is scaled by CSS. Convert pointer positions with `InputHandler.getMousePosition`. Touch input works by writing the equivalent key names to `game.keys`. Resizing the window during play is a known problem.
 

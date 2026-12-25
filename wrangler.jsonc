@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "attack-of-the-space-nerds",
+  "compatibility_date": "2026-12-01",
+  "main": "./worker/index.ts",
+  // The game is static files. Only the rooms that connect a phone to the game reach the Worker.
+  "assets": {
+    "directory": "./dist",
+    "run_worker_first": ["/api/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+}

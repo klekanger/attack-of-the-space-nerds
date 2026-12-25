@@ -46,6 +46,14 @@ All the particles on the canvas is stored in a field on the `Game` class: `parti
 
 When the particles moves off the screen, we mark them for deletion and remove them from the particles array on the Game class on the next update cycle.
 
+## Phone as controller
+
+On a computer, the start screen has a "Phone controller" button. It shows a QR code. Scan it with a phone, and the phone becomes the controller, with a stick, a fire button and a bomb button.
+
+The phone and the computer find each other through a small Cloudflare Worker (`worker/index.ts`), and then talk directly to each other (WebRTC) when the network allows it. Because of the Worker, the game with the phone controller is made to be hosted on Cloudflare: `pnpm run deploy` builds the game and publishes it with [Wrangler](https://developers.cloudflare.com/workers/wrangler/) (run `pnpm exec wrangler login` first).
+
+To try it with a real phone during development, run `pnpm run dev:phone` and open the game with the "Network" address that Vite prints. The phone must be on the same network as the computer.
+
 ## Future improvements
 
 The game still needs a lot of work. It should probably be more difficult, by adding more enemies and a lot more action. And the enemy ship controls should work better on mobile screens. I've only added some rudimentary touch controls.

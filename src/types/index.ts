@@ -48,6 +48,17 @@ export type ISetupIntroScreen = {
   introMusic: HTMLAudioElement;
   introScreenHtml: string;
   game: IGame;
+  // The connection to a phone that is used as controller
+  remote: IRemoteController;
+};
+
+export type IRemoteController = {
+  // The link that the phone opens
+  url: string;
+  status: 'connecting' | 'waiting' | 'connected' | 'replaced';
+  isOpen: boolean;
+  onStatus: (() => void) | undefined;
+  open(): void;
 };
 
 export type IBackground = {
