@@ -1,4 +1,9 @@
-import { COMBO_WINDOW } from '../constants';
+import {
+  CLEAR_BONUS,
+  COMBO_WINDOW,
+  MAX_LIVES,
+  MAX_MULTIPLIER,
+} from '../constants';
 import type { WorldDefinition } from '../levels/types';
 import { WORLDS } from '../levels/worlds';
 import { sprites } from '../lib/assets';
@@ -41,7 +46,6 @@ const SECONDS_LEVEL_TRANSITION = 2 * 1000;
 // The time from a boss is killed until the player can choose an upgrade
 const SECONDS_BEFORE_UPGRADE = 2.5 * 1000;
 const INITIAL_LIVES = 3;
-const MAX_LIVES = 5;
 const SECONDS_BEFORE_RESPAWN = 2 * 1000;
 const SECONDS_INVINCIBLE = 2 * 1000;
 const SECONDS_INVINCIBLE_AFTER_SHIELD = 800;
@@ -62,10 +66,7 @@ const MAX_BOMBS = 3;
 const BOMB_DAMAGE = 3;
 const BOMB_FLASH_DURATION = 300;
 const KILLS_PER_MULTIPLIER = 3;
-const MAX_MULTIPLIER = 8;
 const LEVEL_BANNER_DURATION = 2500;
-// Points for completing a level, multiplied by the level number and the lives left
-const CLEAR_BONUS = 50;
 // The most debris a single hit throws out
 const MAX_HIT_PARTICLES = 50;
 // The debris when all enemies blow up at the same time
@@ -118,8 +119,10 @@ export class Game implements IGame {
   comboTimer: number;
   highScore: number;
   isNewHighScore: boolean;
-  // The place of the last game on the global high score list, when it got on it
+  // The place of the last game on the global high score list, when it got on it. 0 when the list did not take the score.
   globalRank: number | undefined;
+  // How many games have been started. A new number means a new game.
+  gameCount: number;
   // The player is typing a name for the global list. The game over screen waits for it.
   isEnteringName: boolean;
   sfxBomb: Explosion1;
@@ -170,6 +173,7 @@ export class Game implements IGame {
     this.highScore = loadHighScore();
     this.isNewHighScore = false;
     this.globalRank = undefined;
+    this.gameCount = 0;
     this.isEnteringName = false;
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
@@ -643,6 +647,7 @@ export class Game implements IGame {
       this.bombs = INITIAL_BOMBS;
       this.isNewHighScore = false;
       this.globalRank = undefined;
+      this.gameCount++;
       this.hasWon = false;
       this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
       this.startLevel(1);

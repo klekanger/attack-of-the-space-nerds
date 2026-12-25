@@ -8,3 +8,12 @@ export const WEAPON_DURATION = 10 * 1000;
 
 // The artwork is pixel art, and one pixel in it is this many pixels on the canvas
 export const PIXEL_SCALE = 4;
+
+// The most lives the player can have
+export const MAX_LIVES = 5;
+
+// The highest the score multiplier of a combo gets
+export const MAX_MULTIPLIER = 8;
+
+// Points for completing a level, multiplied by the level number and the lives left
+export const CLEAR_BONUS = 50;

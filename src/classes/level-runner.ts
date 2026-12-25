@@ -35,7 +35,7 @@ const BOSS_WARNING_DURATION = 2500;
 const EARLY_ARRIVAL = 400;
 
 // A new enemy type or boss must be added here, and to the names in levels/types.ts
-const ENEMIES: Record<EnemyName, (game: IGame) => Enemy> = {
+export const ENEMIES: Record<EnemyName, (game: IGame) => Enemy> = {
   scaryGeek: (game) => new ScaryGeek(game),
   bigEars: (game) => new BigEars(game),
   meteor: (game) => new Meteor(game),
@@ -48,7 +48,7 @@ const ENEMIES: Record<EnemyName, (game: IGame) => Enemy> = {
   mine: (game) => new Mine(game),
 };
 
-const BOSSES: Record<BossName, (game: IGame) => Boss> = {
+export const BOSSES: Record<BossName, (game: IGame) => Boss> = {
   megaGeek: (game) => new MegaGeek(game),
   lordBigEars: (game) => new LordBigEars(game),
   captainCool: (game) => new CaptainCool(game),
