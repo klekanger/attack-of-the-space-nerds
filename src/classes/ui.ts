@@ -125,7 +125,6 @@ export class Ui implements IUi {
         this.game.hasWon ? 'The galaxy is safe.' : '',
         this.game.isNewHighScore ? 'New high score!' : ''
       );
-      this.drawGlobalRank(context);
     }
 
     // Transition text when life is lost
@@ -222,29 +221,6 @@ export class Ui implements IUi {
       );
     }
 
-    context.restore();
-  }
-
-  // The place the game got on the global high score list, under the game over text
-  drawGlobalRank(context: CanvasRenderingContext2D) {
-    const { globalRank, width, height } = this.game;
-    if (globalRank === undefined) return;
-
-    const text =
-      globalRank > 0
-        ? `Global rank: ${globalRank}`
-        : 'The score could not be saved';
-
-    context.save();
-    context.textAlign = 'center';
-    this.drawText(
-      context,
-      text,
-      width / 2,
-      snapToPixel(height * 0.4) + 64 * PIXEL_SCALE,
-      COLORS.textDim,
-      COLORS.bar
-    );
     context.restore();
   }
 

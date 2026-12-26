@@ -367,13 +367,6 @@ body {
   border: calc(2 * var(--px)) solid #ffc93c;
 }
 
-/* Below the game over text on the canvas */
-#play-again {
-  top: 70%;
-  width: max-content;
-  padding: calc(8 * var(--px)) calc(16 * var(--px));
-}
-
 .panel-title {
   color: #ffc93c;
 }
@@ -477,20 +470,239 @@ body {
   color: #ff6fae;
 }
 
-#player-name {
+/* Only for screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The two kinds of buttons: what the player most likely wants, and the other choice */
+#stage .btn-primary,
+#stage .btn-secondary {
+  height: calc(24 * var(--px));
+  border: calc(2 * var(--px)) solid;
+}
+
+#stage .btn-primary {
+  color: #0b0b1a;
+  background-color: #ffc93c;
+  border-color: #fff08a #f08a2c #f08a2c #fff08a;
+}
+
+#stage .btn-primary:hover {
+  background-color: #fff08a;
+}
+
+#stage .btn-secondary {
+  color: #fff;
+  background-color: #2d2a5c;
+  border-color: #7b5fc7 #1b1b3a #1b1b3a #7b5fc7;
+}
+
+#stage .btn-secondary:hover {
+  background-color: #4a3f8f;
+}
+
+/* The screen after a game. It covers the canvas. */
+#game-over {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  background-color: #0b0b1a;
+}
+
+#game-over p {
+  margin: 0;
+}
+
+#game-over-background {
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+}
+
+#game-over-title {
+  position: absolute;
+  left: calc(20 * var(--px));
+  top: calc(12 * var(--px));
+  width: calc(200 * var(--px));
+  height: calc(104 * var(--px));
+  font: inherit;
+}
+
+#game-over-lettering {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#game-over-won {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  row-gap: calc(8 * var(--px));
+  height: 100%;
+  color: #9fe4ff;
+}
+
+.won-title {
+  color: #ffc93c;
+  text-shadow: var(--px) var(--px) 0 #a81f3c;
+}
+
+/* The lines, the list and the boss, below each other */
+#game-over-body {
+  position: absolute;
+  inset: calc(124 * var(--px)) calc(8 * var(--px)) auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: calc(6 * var(--px));
+  text-align: center;
+}
+
+#game-over-new {
+  color: #ffc93c;
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    color: #f08a2c;
+  }
+}
+
+#game-over-status {
+  color: #d8deea;
+}
+
+/* A white border, with a dark and a red line outside it */
+#game-over-scores {
   box-sizing: border-box;
-  padding: calc(4 * var(--px));
+  width: calc(224 * var(--px));
+  margin: calc(3 * var(--px)) 0;
+  padding: calc(4 * var(--px)) calc(6 * var(--px));
+  list-style: none;
+  text-align: left;
+  background-color: #0b0b1a;
+  border: calc(2 * var(--px)) solid #fff;
+  box-shadow:
+    0 0 0 calc(2 * var(--px)) #0b0b1a,
+    0 0 0 calc(3 * var(--px)) #e8413c;
+}
+
+#game-over-scores li {
+  display: grid;
+  grid-template-columns: calc(28 * var(--px)) 1fr auto;
+  align-items: center;
+  height: calc(20 * var(--px));
+  color: #d8deea;
+  white-space: nowrap;
+}
+
+#game-over-scores li.own {
+  color: #ffc93c;
+}
+
+#game-over-scores .name {
+  overflow: hidden;
+}
+
+#player-name {
+  display: block;
+  box-sizing: border-box;
+  width: calc(104 * var(--px));
+  height: calc(16 * var(--px));
+  padding: 0 calc(3 * var(--px));
   font: inherit;
 
   /* Smaller text than 16px makes a phone zoom in on the field */
   font-size: max(16px, calc(8 * var(--px)));
-  text-align: center;
   text-transform: uppercase;
-  color: #ffc93c;
-  background-color: #1b1b3a;
-  border: var(--px) solid #7b5fc7;
+  color: #fff;
+  background-color: #5a1030;
+  border: var(--px) solid #ffc93c;
   border-radius: 0;
+}
+
+/* The field has a border of its own that shows the focus */
+#stage #player-name:focus-visible {
+  outline: none;
+  border-color: #fff;
+}
+
+/* The boss whose score was beaten, with what it says in a speech bubble */
+#game-over-boss {
+  display: flex;
+  align-items: center;
+  column-gap: calc(10 * var(--px));
+  align-self: flex-start;
+  margin-left: calc(4 * var(--px));
+  text-align: left;
+}
+
+#game-over-boss-picture {
+  flex: none;
+  width: calc(56 * var(--px));
+  height: calc(72 * var(--px));
+  background-size: 800% 100%;
+  image-rendering: pixelated;
+  animation: bob 0.8s steps(1) infinite;
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 calc(2 * var(--px));
+  }
+}
+
+#game-over-boss p {
+  position: relative;
+  width: calc(150 * var(--px));
+  padding: calc(8 * var(--px));
+  line-height: 1.5;
+  color: #0b0b1a;
+  background-color: #fff;
+}
+
+/* The tip of the speech bubble */
+#game-over-boss p::before {
+  content: '';
+  position: absolute;
+  left: calc(-4 * var(--px));
+  top: calc(50% - 2 * var(--px));
+  width: calc(4 * var(--px));
+  height: calc(4 * var(--px));
+  background-color: #fff;
+}
+
+.game-over-buttons {
+  position: absolute;
+  inset: calc(364 * var(--px)) calc(8 * var(--px)) auto;
+  display: flex;
+  column-gap: calc(8 * var(--px));
+}
+
+.game-over-buttons .btn-primary {
+  flex: 2;
+}
+
+.game-over-buttons .btn-secondary {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-over-new,
+  #game-over-boss-picture {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

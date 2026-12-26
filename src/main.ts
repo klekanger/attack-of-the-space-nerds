@@ -1,5 +1,6 @@
 import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
+import { GameOverScreen } from './classes/game-over-screen';
 import { IntroMusic } from './classes/intro-music';
 import { NameEntry } from './classes/name-entry';
 import { PlayAgain } from './classes/play-again';
@@ -45,6 +46,11 @@ window.addEventListener('load', () => {
 
   const nameEntry = new NameEntry(game, document.querySelector('#name-entry')!);
   const playAgain = new PlayAgain(game, document.querySelector('#play-again')!);
+  const gameOverScreen = new GameOverScreen(
+    game,
+    document.querySelector('#game-over')!,
+    nameEntry
+  );
   let introScreen: IIntroScreen | undefined;
 
   // The game does not fit on a phone held sideways, and a page can not stop the phone from turning.
@@ -93,6 +99,7 @@ window.addEventListener('load', () => {
     touchControls.update();
     nameEntry.update();
     playAgain.update(delta);
+    gameOverScreen.update(delta);
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {

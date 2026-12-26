@@ -23,37 +23,66 @@
       <div id="stage">
         <canvas id="canvas1"></canvas>
         <div id="intro"></div>
-        <form id="name-entry" class="panel" method="dialog" hidden>
-          <div class="panel-title">New high score!</div>
-          <label for="player-name">Enter your name</label>
-          <input
-            id="player-name"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            enterkeyhint="done"
-          />
-          <div class="panel-buttons">
-            <button id="btn-name-skip" type="button" class="btn-panel-close">
+        <div id="game-over" hidden>
+          <img id="game-over-background" alt="" width="240" height="400" />
+          <h1 id="game-over-title">
+            <img
+              id="game-over-lettering"
+              alt="Game over"
+              width="200"
+              height="104"
+            />
+            <span id="game-over-won" hidden>
+              <span class="won-title">You win!</span>
+              <span>The galaxy is safe.</span>
+            </span>
+          </h1>
+          <div id="game-over-body">
+            <p id="game-over-new" hidden>New high score!</p>
+            <div id="game-over-status" role="status"></div>
+            <ol id="game-over-scores" hidden></ol>
+            <div id="game-over-boss" hidden>
+              <div
+                id="game-over-boss-picture"
+                role="img"
+                aria-label="Mega Geek, annoyed"
+              ></div>
+              <p>Hey! That was<br />my high score.</p>
+            </div>
+          </div>
+          <!-- The name form waits here, and is moved into the player's row of the list -->
+          <div id="game-over-form-home" hidden>
+            <form id="name-entry" method="dialog" hidden>
+              <label for="player-name" class="visually-hidden">Your name</label>
+              <input
+                id="player-name"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+              />
+            </form>
+          </div>
+          <div id="name-buttons" class="game-over-buttons" hidden>
+            <button type="submit" form="name-entry" class="btn-primary">
+              OK
+            </button>
+            <button id="btn-name-skip" type="button" class="btn-secondary">
               Skip
             </button>
-            <button type="submit" class="btn-panel-close">OK</button>
           </div>
-        </form>
-        <div
-          id="play-again"
-          class="panel"
-          role="dialog"
-          aria-labelledby="play-again-title"
-          hidden
-        >
-          <div id="play-again-title" class="panel-title">Play again?</div>
-          <div class="panel-buttons">
-            <button id="btn-again-yes" type="button" class="btn-panel-close">
-              Yes
+          <div
+            id="play-again"
+            class="game-over-buttons"
+            role="group"
+            aria-label="Play again?"
+            hidden
+          >
+            <button id="btn-again-yes" type="button" class="btn-primary">
+              Play again
             </button>
-            <button id="btn-again-no" type="button" class="btn-panel-close">
-              No
+            <button id="btn-again-no" type="button" class="btn-secondary">
+              Quit
             </button>
           </div>
         </div>
