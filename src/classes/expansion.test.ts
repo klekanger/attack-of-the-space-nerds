@@ -138,7 +138,7 @@ describe('upgrades', () => {
     game.chooseUpgradeAt(480, 100);
     expect(game.gameMode).toBe(GameMode.UPGRADE);
 
-    game.chooseUpgradeAt(480, 800);
+    game.chooseUpgradeAt(480, 600);
     expect(game.upgrades[second]).toBe(1);
   });
 

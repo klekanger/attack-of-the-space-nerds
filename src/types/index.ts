@@ -92,6 +92,8 @@ export type IBanner = {
   remaining: number;
   // A warning is red and blinks
   isWarning?: boolean;
+  // The boss that a warning is about. The warning then fills the screen.
+  boss?: IBoss;
 };
 
 // The part of the level runner that the rest of the game uses
@@ -333,6 +335,8 @@ export type IEnemy = {
 
 export type IBoss = IEnemy & {
   name: string;
+  // What the boss says on the warning before it arrives
+  taunt?: string;
   maxLives: number;
   // 1, 2 or 3. A boss gets new attacks in each phase.
   phase: number;

@@ -12,7 +12,8 @@ const spriteUrls = import.meta.glob<string>('../artwork/pixel/*.png', {
 export type SpriteName = keyof typeof manifest;
 
 export type Sprite = {
-  image: HTMLImageElement;
+  // A canvas when the picture is made from another one (see `recolorSprite`)
+  image: HTMLImageElement | HTMLCanvasElement;
   // The size of one frame in the image
   frameWidth: number;
   frameHeight: number;
@@ -53,6 +54,55 @@ export const sprites = Object.fromEntries(
   Object.keys(manifest).map((name) => [name, createSprite(name as SpriteName)])
 ) as Record<SpriteName, Sprite>;
 
+// The address of the picture of a sprite, for an `<img>` on the page
+export function spriteUrl(name: SpriteName): string {
+  return spriteUrls[`../artwork/pixel/${manifest[name].file}`];
+}
+
+/**
+ * Makes a copy of a sprite where some colors are replaced by others, to use one picture
+ * in several color schemes. Call it after the images have loaded.
+ *
+ * @param sprite { Sprite } - The sprite to copy
+ * @param colors { Record<string, string> } - The colors to replace and what to replace them with, as `#rrggbb`
+ * @returns { Sprite } - The copy, or the sprite itself where a canvas can not be read
+ */
+export function recolorSprite(
+  sprite: Sprite,
+  colors: Record<string, string>
+): Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = sprite.frameWidth * sprite.frames;
+  canvas.height = sprite.frameHeight;
+  const context = canvas.getContext('2d');
+
+  if (!context) return sprite;
+
+  context.drawImage(sprite.image, 0, 0);
+  const picture = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = picture;
+  const toNumber = (color: string) => Number.parseInt(color.slice(1), 16);
+  const replacements = new Map(
+    Object.entries(colors).map(([from, to]) => [toNumber(from), toNumber(to)])
+  );
+
+  for (let i = 0; i < data.length; i += 4) {
+    const to = replacements.get(
+      data[i] * 0x1_00_00 + data[i + 1] * 0x1_00 + data[i + 2]
+    );
+
+    if (to !== undefined) {
+      data[i] = Math.floor(to / 0x1_00_00);
+      data[i + 1] = Math.floor(to / 0x1_00) % 0x1_00;
+      data[i + 2] = to % 0x1_00;
+    }
+  }
+
+  context.putImageData(picture, 0, 0);
+
+  return { ...sprite, image: canvas };
+}
+
 /**
  * Draws one frame of a sprite, enlarged to its size on the canvas.
  * The position is rounded, so that the pixels of the sprite stay square.
@@ -92,7 +142,7 @@ export async function loadImages(): Promise<void> {
   await Promise.all(
     Object.values(sprites).map(async ({ image }) => {
       try {
-        await image.decode();
+        if (image instanceof HTMLImageElement) await image.decode();
       } catch {
         // Start the game anyway; the image is just not drawn
       }

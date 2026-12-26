@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { sprites } from './lib/assets';
+import { spriteUrl } from './lib/assets';
 import { saveAudioEnabled } from './lib/audio-setting';
 import { fetchScores, loadPlayerName } from './lib/global-scores';
 import { chooseRows, type ScoreEntry } from './lib/leaderboard';
@@ -259,7 +259,7 @@ function setupMenu(
   };
 
   select(selected);
-  menu.style.setProperty('--cursor', `url("${sprites.life.image.src}")`);
+  menu.style.setProperty('--cursor', `url("${spriteUrl('life')}")`);
 
   for (const item of items()) {
     item.addEventListener('pointerenter', () => {
@@ -353,10 +353,10 @@ export function setupIntroScreen({
   }
 
   for (const [id, sprite] of [
-    ['#title-bosses', sprites.titleBosses],
-    ['#title-logo', sprites.logoSpaceNerds],
+    ['#title-bosses', 'titleBosses'],
+    ['#title-logo', 'logoSpaceNerds'],
   ] as const) {
-    document.querySelector<HTMLImageElement>(id)!.src = sprite.image.src;
+    document.querySelector<HTMLImageElement>(id)!.src = spriteUrl(sprite);
   }
 
   document.querySelector('#title-high-score-value')!.textContent = padScore(

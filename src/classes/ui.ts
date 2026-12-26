@@ -1,8 +1,15 @@
 import { COMBO_WINDOW, HUD_BAR_HEIGHT, PIXEL_SCALE } from '../constants';
-import { drawSprite, sprites } from '../lib/assets';
+import type { BackgroundName } from '../levels/types';
+import { drawSprite, recolorSprite, sprites, type Sprite } from '../lib/assets';
 import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
 import { clamp, padScore, snapToPixel } from '../lib/util';
-import { GameMode, type IGame, type IUi } from '../types';
+import {
+  GameMode,
+  type IBanner,
+  type IBoss,
+  type IGame,
+  type IUi,
+} from '../types';
 
 // The text of the bars is 8 pixels of artwork high, which gives 30 characters across the screen
 const TEXT_SIZE = 8 * PIXEL_SCALE;
@@ -17,7 +24,12 @@ const BOSS_BLOCKS = 24;
 
 const COLORS = {
   bar: '#0b0b1a',
+  panel: '#1b1b3a',
   border: '#7b5fc7',
+  inactive: '#6b7590',
+  textDim: '#d8deea',
+  selectedLight: '#fff08a',
+  shadow: '#a81f3c',
   label: '#ff6fae',
   text: '#ffffff',
   key: '#f08a2c',
@@ -29,10 +41,38 @@ const COLORS = {
   dangerEmpty: '#5a1030',
 };
 
+// The two colors of the boss warning pictures that are replaced by those of the world
+const WARNING_ART_COLORS = { dark: '#123a6b', bright: '#1f6fc4' };
+
+// The colors of the boss warning in each world: two for the clouds and the rays, and one for the line around the frame
+const WORLD_TINTS: Record<
+  BackgroundName,
+  { dark: string; bright: string; accent: string }
+> = {
+  geekBelt: { dark: '#2d2a5c', bright: '#7b5fc7', accent: '#7b5fc7' },
+  nerdNebula: { dark: '#123a6b', bright: '#1f6fc4', accent: '#3fb0f0' },
+  mothership: { dark: '#5a1030', bright: '#a81f3c', accent: '#e8413c' },
+  serverFarm: { dark: '#0f4a3a', bright: '#3fb55a', accent: '#8fe36a' },
+  blackHole: { dark: '#5a3524', bright: '#f08a2c', accent: '#ffc93c' },
+};
+
+// Milliseconds between each step of the hazard tape
+const TAPE_STEP_TIME = 75;
+
+// The player has asked the system for less motion: the tape stands still and the word does not blink
+const reducedMotion =
+  typeof matchMedia === 'function'
+    ? matchMedia('(prefers-reduced-motion: reduce)')
+    : undefined;
+
 export class Ui implements IUi {
   fontSize: number;
   fontFamily: string;
   textColor: string;
+  // The boss warning pictures in the colors of each world, made the first time they are shown
+  readonly #warningArt: Partial<
+    Record<BackgroundName, { background: Sprite; rays: Sprite }>
+  > = {};
 
   constructor(private readonly game: IGame) {
     this.fontSize = TEXT_SIZE;
@@ -47,26 +87,38 @@ export class Ui implements IUi {
    */
 
   draw(context: CanvasRenderingContext2D) {
+    const { gameMode, banner } = this.game;
+
     context.save();
 
     context.fillStyle = this.textColor;
     context.font = `${this.fontSize}px '${this.fontFamily}'`;
     context.textAlign = 'left';
 
-    // What belongs to the play area is drawn first, so that the bars cover it
-    this.drawCombo(context);
-    this.drawBossHealth(context);
-    this.drawTopBar(context);
-    this.drawBottomBar(context);
+    if (gameMode === GameMode.UPGRADE) {
+      // Fills the screen, bars included
+      this.drawUpgrades(context);
+    } else if (banner?.boss && gameMode !== GameMode.GAMEOVER) {
+      // Fills the screen below the top bar. The ship can still be flown.
+      this.drawBossWarning(context, banner, banner.boss);
+      this.game.player.draw(context);
+      this.drawTopBar(context);
+    } else {
+      // What belongs to the play area is drawn first, so that the bars cover it
+      this.drawCombo(context);
+      this.drawBossHealth(context);
+      this.drawTopBar(context);
+      this.drawBottomBar(context);
 
-    if (
-      this.game.gameMode === GameMode.PLAYING ||
-      this.game.gameMode === GameMode.LEVELTRANSITION
-    ) {
-      this.drawBanner(context);
+      if (
+        gameMode === GameMode.PLAYING ||
+        gameMode === GameMode.LEVELTRANSITION
+      ) {
+        this.drawBanner(context);
+      }
     }
 
-    if (this.game.gameMode === GameMode.GAMEOVER) {
+    if (gameMode === GameMode.GAMEOVER) {
       this.drawCenterText(
         context,
         this.game.hasWon ? 'You win!' : 'Game Over',
@@ -77,13 +129,11 @@ export class Ui implements IUi {
     }
 
     // Transition text when life is lost
-    if (this.game.gameMode === GameMode.DIETRANSITION) {
+    if (gameMode === GameMode.DIETRANSITION) {
       this.drawCenterText(context, 'Life lost', 'Try again');
     }
 
-    if (this.game.gameMode === GameMode.UPGRADE) this.drawUpgrades(context);
-
-    if (this.game.gameMode === GameMode.PAUSED) {
+    if (gameMode === GameMode.PAUSED) {
       this.drawCenterText(
         context,
         'Paused',
@@ -95,7 +145,31 @@ export class Ui implements IUi {
   }
 
   /**
-   * Draws a large title with a smaller text underneath, in the middle of the screen.
+   * Draws one line of text in uppercase, with its top at `y`. A shadow is a second, darker copy
+   * one pixel of the artwork down and to the right.
+   */
+  // eslint-disable-next-line max-params
+  drawText(
+    context: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    color: string,
+    shadow?: string
+  ) {
+    const line = text.toUpperCase();
+
+    if (shadow) {
+      context.fillStyle = shadow;
+      context.fillText(line, x + PIXEL_SCALE, y + TEXT_SIZE + PIXEL_SCALE);
+    }
+
+    context.fillStyle = color;
+    context.fillText(line, x, y + TEXT_SIZE);
+  }
+
+  /**
+   * Draws a title with up to two lines underneath, in a box in the middle of the screen.
    */
   drawCenterText(
     context: CanvasRenderingContext2D,
@@ -103,23 +177,52 @@ export class Ui implements IUi {
     subtitle: string,
     extraText = ''
   ) {
-    context.textAlign = 'center';
-    context.font = `50px '${this.fontFamily}'`;
-    context.fillStyle = 'rgba(255 255 255 / 0.6)';
-    context.fillText(title, this.game.width / 2, this.game.height / 2 - 60);
-    context.font = `20px '${this.fontFamily}'`;
-    context.fillStyle = 'rgba(156 125 1 / 0.6)';
-    context.fillText(subtitle, this.game.width / 2, this.game.height / 2);
+    const lines = [
+      [title, COLORS.selected],
+      [subtitle, COLORS.textDim],
+      [extraText, COLORS.selectedLight],
+    ].filter(([text]) => text) as Array<[string, string]>;
 
-    if (extraText) {
-      context.font = `25px '${this.fontFamily}'`;
-      context.fillStyle = 'rgb(251 235 78 / 90%)';
-      context.fillText(
-        extraText,
-        this.game.width / 2,
-        this.game.height / 2 + 70
+    this.drawTextBox(context, lines, this.game.height * 0.4);
+  }
+
+  // Lines of text in the middle of the screen, on a dark box that keeps them readable
+  drawTextBox(
+    context: CanvasRenderingContext2D,
+    lines: Array<[string, string]>,
+    top: number
+  ) {
+    const { width } = this.game;
+    const longest = Math.max(...lines.map(([text]) => text.length));
+    const lineHeight = TEXT_SIZE + 6 * PIXEL_SCALE;
+    const boxWidth = (longest + 2) * TEXT_SIZE;
+    const boxHeight = lines.length * lineHeight + 2 * PIXEL_SCALE;
+    const left = snapToPixel((width - boxWidth) / 2);
+    const y = snapToPixel(top);
+
+    context.save();
+    context.fillStyle = COLORS.border;
+    context.fillRect(left, y, boxWidth, boxHeight);
+    context.fillStyle = COLORS.bar;
+    context.fillRect(
+      left + PIXEL_SCALE,
+      y + PIXEL_SCALE,
+      boxWidth - 2 * PIXEL_SCALE,
+      boxHeight - 2 * PIXEL_SCALE
+    );
+    context.textAlign = 'center';
+
+    for (const [index, [text, color]] of lines.entries()) {
+      this.drawText(
+        context,
+        text,
+        width / 2,
+        y + 4 * PIXEL_SCALE + index * lineHeight,
+        color
       );
     }
+
+    context.restore();
   }
 
   // The place the game got on the global high score list, under the game over text
@@ -132,107 +235,292 @@ export class Ui implements IUi {
         ? `Global rank: ${globalRank}`
         : 'The score could not be saved';
 
-    context.font = `18px '${this.fontFamily}'`;
-    context.fillStyle = 'rgba(255 255 255 / 0.6)';
-    context.fillText(text, width / 2, height / 2 + 130);
-  }
-
-  // The upgrades the player can choose between, as cards on a darkened screen
-  drawUpgrades(context: CanvasRenderingContext2D) {
-    const { upgradeChoices, upgrades, width, height } = this.game;
-    const cards = upgradeCardRects(upgradeChoices.length, width);
-
     context.save();
-    context.fillStyle = 'rgb(11 11 26 / 70%)';
-    context.fillRect(0, 0, width, height);
-
     context.textAlign = 'center';
-    context.font = `40px '${this.fontFamily}'`;
-    context.fillStyle = 'rgb(255 201 60)';
-    context.fillText('Choose an upgrade', width / 2, 520);
-
-    for (const [index, card] of cards.entries()) {
-      const name = upgradeChoices[index];
-      const { title, lines, maxLevel, sprite } = UPGRADES[name];
-      const centerX = card.x + card.width / 2;
-      const icon = sprites[sprite];
-
-      context.fillStyle = 'rgb(255 201 60)';
-      context.fillRect(card.x, card.y, card.width, card.height);
-      context.fillStyle = 'rgb(27 27 58)';
-      context.fillRect(card.x + 4, card.y + 4, card.width - 8, card.height - 8);
-
-      // The icon, at twice its normal size
-      context.save();
-      context.translate(centerX - icon.width, card.y + 40);
-      context.scale(2, 2);
-      drawSprite(context, icon, 0, 0);
-      context.restore();
-
-      context.font = `20px '${this.fontFamily}'`;
-      context.fillStyle = 'rgb(255 240 138)';
-      context.fillText(title, centerX, card.y + 205);
-
-      context.font = `14px '${this.fontFamily}'`;
-      context.fillStyle = 'rgb(216 222 234)';
-      for (const [lineNumber, line] of lines.entries()) {
-        context.fillText(line, centerX, card.y + 250 + lineNumber * 26);
-      }
-
-      if (Number.isFinite(maxLevel) && maxLevel > 1) {
-        context.fillStyle = 'rgb(107 117 144)';
-        context.fillText(
-          `Level ${upgrades[name] + 1} of ${maxLevel}`,
-          centerX,
-          card.y + 335
-        );
-      }
-
-      context.font = `20px '${this.fontFamily}'`;
-      context.fillStyle = 'rgb(255 201 60)';
-      context.fillText(String(index + 1), centerX, card.y + card.height - 22);
-    }
-
-    context.font = `16px '${this.fontFamily}'`;
-    context.fillStyle = 'rgb(216 222 234)';
-    context.fillText(
-      this.game.usesTouch ? 'Tap a card' : 'Press the number, or click a card',
+    this.drawText(
+      context,
+      text,
       width / 2,
-      cards[0].y + cards[0].height + 60
+      snapToPixel(height * 0.4) + 64 * PIXEL_SCALE,
+      COLORS.textDim,
+      COLORS.bar
     );
     context.restore();
   }
 
-  // The name of a new level, or a warning that a boss is coming. Fades in and out.
+  // The upgrades the player can choose between, as rows across a screen of their own
+  drawUpgrades(context: CanvasRenderingContext2D) {
+    const { upgradeChoices, upgrades, width, usesTouch, levelRunner } =
+      this.game;
+    const { mouseX, mouseY } = this.game.inputHandler;
+    const cards = upgradeCardRects(upgradeChoices.length, width);
+    const px = PIXEL_SCALE;
+
+    context.save();
+    drawSprite(context, sprites.upgradeBackground, 0, 0);
+    // The ship waits on the launch pad of the picture
+    drawSprite(context, sprites.player, 108 * px, 317 * px, 1);
+
+    context.textAlign = 'center';
+    this.drawText(
+      context,
+      `World ${levelRunner.current.worldNumber} clear`,
+      width / 2,
+      20 * px,
+      COLORS.spread
+    );
+    this.drawText(
+      context,
+      'Choose an upgrade',
+      width / 2,
+      38 * px,
+      COLORS.selected,
+      COLORS.shadow
+    );
+
+    for (const [index, card] of cards.entries()) {
+      const name = upgradeChoices[index];
+      const { title, lines, maxLevel, sprite } = UPGRADES[name];
+      // The card the mouse is over
+      const isSelected =
+        !usesTouch &&
+        mouseX >= card.x &&
+        mouseX < card.x + card.width &&
+        mouseY >= card.y &&
+        mouseY < card.y + card.height;
+      const textX = card.x + 48 * px;
+      // The title, and the lines of the description under it, in the middle of the card
+      const textHeight = 13 + 11 * lines.length - 3;
+      let y = card.y + snapToPixel((card.height - textHeight * px) / 2);
+
+      // A hard shadow, a dark edge, the border and the card itself
+      context.fillStyle = COLORS.bar;
+      context.fillRect(
+        card.x + 3 * px,
+        card.y + 3 * px,
+        card.width,
+        card.height
+      );
+      context.fillRect(
+        card.x - px,
+        card.y - px,
+        card.width + 2 * px,
+        card.height + 2 * px
+      );
+      context.fillStyle = isSelected ? COLORS.selected : COLORS.inactive;
+      context.fillRect(card.x, card.y, card.width, card.height);
+      context.fillStyle = COLORS.panel;
+      context.fillRect(
+        card.x + 2 * px,
+        card.y + 2 * px,
+        card.width - 4 * px,
+        card.height - 4 * px
+      );
+
+      context.textAlign = 'left';
+      this.drawText(
+        context,
+        String(index + 1),
+        card.x + 10 * px,
+        card.y + card.height / 2 - 4 * px,
+        isSelected ? COLORS.selected : COLORS.textDim
+      );
+      drawSprite(
+        context,
+        sprites[sprite],
+        card.x + 26 * px,
+        card.y + (card.height - sprites[sprite].height) / 2
+      );
+
+      this.drawText(context, title, textX, y, COLORS.selectedLight);
+
+      // One square for each level the upgrade has. The filled ones are the level after this choice.
+      if (Number.isFinite(maxLevel)) {
+        const right = card.x + card.width - 10 * px;
+
+        for (let level = 0; level < maxLevel; level++) {
+          const x = right - (maxLevel - level) * 8 * px + 2 * px;
+
+          context.fillStyle = COLORS.selected;
+          context.fillRect(x, y + px, 6 * px, 6 * px);
+
+          if (level > upgrades[name]) {
+            context.fillStyle = COLORS.bar;
+            context.fillRect(x + px, y + 2 * px, 4 * px, 4 * px);
+          }
+        }
+      }
+
+      y += 13 * px;
+
+      for (const line of lines) {
+        this.drawText(context, line, textX, y, COLORS.textDim);
+        y += 11 * px;
+      }
+    }
+
+    context.textAlign = 'center';
+    const hints = usesTouch
+      ? ['Tap a card']
+      : ['Press 1 2 3', 'or click a card'];
+
+    for (const [index, hint] of hints.entries()) {
+      this.drawText(
+        context,
+        hint,
+        width / 2,
+        (266 + index * 12) * px,
+        COLORS.text
+      );
+    }
+
+    context.restore();
+  }
+
+  /**
+   * The warning before a boss: hazard tape above and below the word, the boss in a frame,
+   * and its name. The colors follow the world.
+   */
+  drawBossWarning(
+    context: CanvasRenderingContext2D,
+    banner: IBanner,
+    boss: IBoss
+  ) {
+    const { width } = this.game;
+    const { world } = this.game.levelRunner.current;
+    const tint = WORLD_TINTS[world.background];
+    const px = PIXEL_SCALE;
+    const elapsed = reducedMotion?.matches
+      ? 0
+      : banner.duration - banner.remaining;
+
+    this.#warningArt[world.background] ??= {
+      background: recolorSprite(sprites.bossWarningBackground, {
+        [WARNING_ART_COLORS.dark]: tint.dark,
+        [WARNING_ART_COLORS.bright]: tint.bright,
+      }),
+      rays: recolorSprite(sprites.bossWarningRays, {
+        [WARNING_ART_COLORS.dark]: tint.dark,
+        [WARNING_ART_COLORS.bright]: tint.bright,
+      }),
+    };
+    const art = this.#warningArt[world.background]!;
+
+    context.save();
+    drawSprite(context, art.background, 0, 0);
+
+    // The tape moves two pixels of the artwork to the left at a time
+    const tape = sprites.bossWarningTape;
+    const offset = (Math.floor(elapsed / TAPE_STEP_TIME) * 2 * px) % tape.width;
+
+    for (const y of [34 * px, 102 * px]) {
+      for (let x = -offset; x < width; x += tape.width) {
+        drawSprite(context, tape, x, y);
+      }
+    }
+
+    // The word blinks once a second
+    if (Math.floor(elapsed / 500) % 2 === 1) context.globalAlpha = 0.6;
+    drawSprite(context, sprites.letteringWarning, 13 * px, 53 * px);
+    context.globalAlpha = 1;
+
+    // The frame: a line in the color of the world, a dark edge and a white border around the rays
+    const frame = {
+      x: 16 * px,
+      y: 126 * px,
+      width: 208 * px,
+      height: 140 * px,
+    };
+    context.fillStyle = tint.accent;
+    context.fillRect(
+      frame.x - 3 * px,
+      frame.y - 3 * px,
+      frame.width + 6 * px,
+      frame.height + 6 * px
+    );
+    context.fillStyle = COLORS.bar;
+    context.fillRect(
+      frame.x - 2 * px,
+      frame.y - 2 * px,
+      frame.width + 4 * px,
+      frame.height + 4 * px
+    );
+    context.fillStyle = COLORS.text;
+    context.fillRect(frame.x, frame.y, frame.width, frame.height);
+
+    // The boss stands on the bottom edge of the frame, in front of the rays
+    context.save();
+    context.beginPath();
+    context.rect(
+      frame.x + 2 * px,
+      frame.y + 2 * px,
+      frame.width - 4 * px,
+      frame.height - 4 * px
+    );
+    context.clip();
+    drawSprite(context, art.rays, frame.x, frame.y);
+    drawSprite(
+      context,
+      boss.sprite,
+      snapToPixel((width - boss.sprite.width) / 2),
+      frame.y + frame.height - 2 * px - boss.sprite.height
+    );
+    context.restore();
+
+    context.textAlign = 'center';
+    this.drawText(
+      context,
+      boss.name,
+      width / 2,
+      280 * px,
+      COLORS.selected,
+      COLORS.shadow
+    );
+    this.drawText(
+      context,
+      `Boss of the ${world.name.replace(/^the /i, '')}`,
+      width / 2,
+      294 * px,
+      COLORS.laser
+    );
+
+    if (boss.taunt) {
+      const box = { x: 32 * px, y: 312 * px, width: 176 * px, height: 26 * px };
+
+      context.fillStyle = COLORS.text;
+      context.fillRect(box.x, box.y, box.width, box.height);
+      context.fillStyle = COLORS.bar;
+      context.fillRect(
+        box.x + px,
+        box.y + px,
+        box.width - 2 * px,
+        box.height - 2 * px
+      );
+      this.drawText(
+        context,
+        `"${boss.taunt}"`,
+        width / 2,
+        box.y + 9 * px,
+        COLORS.text
+      );
+    }
+
+    context.restore();
+  }
+
+  // The name of a new level, in the middle of the screen for a while
   drawBanner(context: CanvasRenderingContext2D) {
     const { banner } = this.game;
 
     if (!banner) return;
 
-    const elapsed = banner.duration - banner.remaining;
-    let alpha = Math.min(elapsed / 300, banner.remaining / 500, 1);
-    if (banner.isWarning && Math.floor(elapsed / 250) % 2 === 1) alpha *= 0.3;
+    const lines = [
+      [banner.title, banner.isWarning ? COLORS.danger : COLORS.selected],
+      [banner.subtitle, COLORS.textDim],
+      [banner.extraText ?? '', COLORS.selectedLight],
+    ].filter(([text]) => text) as Array<[string, string]>;
 
-    const x = this.game.width / 2;
-    const y = this.game.height * 0.4;
-
-    context.save();
-    context.globalAlpha = Math.max(alpha, 0);
-    context.textAlign = 'center';
-    context.font = `60px '${this.fontFamily}'`;
-    context.fillStyle = banner.isWarning ? 'rgb(255 70 70)' : 'rgb(215 171 65)';
-    context.fillText(banner.title, x, y);
-    context.font = `24px '${this.fontFamily}'`;
-    context.fillStyle = 'rgb(215 225 230)';
-    context.fillText(banner.subtitle, x, y + 60);
-
-    if (banner.extraText) {
-      context.font = `20px '${this.fontFamily}'`;
-      context.fillStyle = 'rgb(251 235 78)';
-      context.fillText(banner.extraText, x, y + 115);
-    }
-
-    context.restore();
+    this.drawTextBox(context, lines, this.game.height * 0.4);
   }
 
   // The bar at the top of the screen: the score, the high score and the level

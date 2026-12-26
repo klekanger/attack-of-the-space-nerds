@@ -1,3 +1,4 @@
+import { PIXEL_SCALE } from '../constants';
 import type { IRect } from '../types';
 import type { SpriteName } from './assets';
 
@@ -85,10 +86,11 @@ export const LUCKY_DROPS_BONUS = 0.5;
 // How many upgrades the player can choose between
 export const UPGRADE_CHOICES = 3;
 
-const CARD_WIDTH = 270;
-const CARD_HEIGHT = 400;
-const CARD_GAP = 30;
-const CARD_TOP = 600;
+// The cards are rows across the screen, below each other
+const CARD_WIDTH = 208 * PIXEL_SCALE;
+const CARD_HEIGHT = 58 * PIXEL_SCALE;
+const CARD_GAP = 8 * PIXEL_SCALE;
+const CARD_TOP = 60 * PIXEL_SCALE;
 
 export function noUpgrades(): Record<UpgradeName, number> {
   return Object.fromEntries(UPGRADE_NAMES.map((name) => [name, 0])) as Record<
@@ -105,12 +107,9 @@ export function noUpgrades(): Record<UpgradeName, number> {
  * @param gameWidth { number } - The width of the canvas
  */
 export function upgradeCardRects(count: number, gameWidth: number): IRect[] {
-  const totalWidth = count * CARD_WIDTH + (count - 1) * CARD_GAP;
-  const left = (gameWidth - totalWidth) / 2;
-
   return Array.from({ length: count }, (_, index) => ({
-    x: left + index * (CARD_WIDTH + CARD_GAP),
-    y: CARD_TOP,
+    x: (gameWidth - CARD_WIDTH) / 2,
+    y: CARD_TOP + index * (CARD_HEIGHT + CARD_GAP),
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
   }));

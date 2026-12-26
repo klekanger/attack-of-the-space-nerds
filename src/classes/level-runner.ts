@@ -212,6 +212,7 @@ export class LevelRunner implements ILevelRunner {
         subtitle: `${this.#boss.name} is coming`,
         duration: BOSS_WARNING_DURATION,
         isWarning: true,
+        boss: this.#boss,
       });
       this.#warningTimer = BOSS_WARNING_DURATION;
       this.state = 'bossWarning';

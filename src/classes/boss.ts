@@ -22,6 +22,7 @@ const WALL_SPACING = 80;
 
 type BossOptions = {
   name: string;
+  taunt?: string;
   lives: number;
   sprite: Sprite;
   homeY: number;
@@ -34,6 +35,7 @@ type BossOptions = {
 // **************************************
 export abstract class Boss extends Enemy implements IBoss {
   name: string;
+  taunt: string | undefined;
   lives: number;
   maxLives: number;
   phase: number;
@@ -46,6 +48,7 @@ export abstract class Boss extends Enemy implements IBoss {
   constructor(game: IGame, options: BossOptions) {
     super(game);
     this.name = options.name;
+    this.taunt = options.taunt;
     // A boss has more lives at a higher difficulty
     this.lives = Math.round(options.lives * this.game.rules.bossLives);
     this.maxLives = this.lives;
@@ -315,6 +318,7 @@ export class LordBigEars extends Boss {
   constructor(game: IGame) {
     super(game, {
       name: 'Lord Big Ears',
+      taunt: 'I heard that.',
       lives: 90,
       sprite: sprites.lordBigEars,
       homeY: 170,
