@@ -18,7 +18,8 @@ const DECELERATION = 0.003;
 // The player can move in the lower part of the screen
 const TOP_LIMIT = 0.5;
 const EDGE_MARGIN = 5;
-const BOTTOM_MARGIN = 10;
+// Room for the engine flame between the ship and the bar at the bottom of the screen
+const BOTTOM_MARGIN = 12 * PIXEL_SCALE;
 // How much faster than with the keys the ship moves to where a finger has dragged it
 const DRAG_SPEED = 3;
 // The ship leans into the turn when it is further than this from where it is dragged to
