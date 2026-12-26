@@ -302,6 +302,30 @@ function Canvas:recolored(pairs_)
   return copy
 end
 
+-- Fills the empty areas that are closed in by the picture, so that the
+-- background does not show through it. What is empty around it stays empty.
+function Canvas:fillHoles(ch)
+  local ink = index(ch)
+  local outside, queue = {}, {}
+  local function visit(x, y)
+    if x < 0 or y < 0 or x >= self.width or y >= self.height then return end
+    local i = y * self.width + x + 1
+    if self.pixels[i] ~= 0 or outside[i] then return end
+    outside[i] = true
+    table.insert(queue, { x, y })
+  end
+  for x = 0, self.width - 1 do visit(x, 0); visit(x, self.height - 1) end
+  for y = 0, self.height - 1 do visit(0, y); visit(self.width - 1, y) end
+  while #queue > 0 do
+    local x, y = table.unpack(table.remove(queue))
+    visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1)
+  end
+  for i = 1, #self.pixels do
+    if self.pixels[i] == 0 and not outside[i] then self.pixels[i] = ink end
+  end
+  return self
+end
+
 -- Draws a one pixel line around everything on the canvas
 function Canvas:outline(ch, corners)
   local ink = index(ch)
