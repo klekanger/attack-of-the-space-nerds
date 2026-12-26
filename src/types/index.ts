@@ -115,32 +115,7 @@ export type ILayer = {
 };
 
 export type ISplashScreen = {
-  context: CanvasRenderingContext2D | undefined;
-  width: number;
-  height: number;
-  backgroundColor: string;
-  textColor1: string;
-  textColor2: string;
-  textColor3: string;
-  textPressToPlay: string;
-  pressToPlayTextLength: number;
-  pressToPlayTextHeight: number;
-  textBoundingBox: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-  font: string;
-  highlightText: boolean;
-  mouseX: number;
-  mouseY: number;
-  isMouseDown: boolean;
-  isHoveringPressToPlay: boolean;
-
-  update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
-  hasPressInsideTextBoundingBox(): boolean;
 };
 
 export type IPlayer = {

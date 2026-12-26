@@ -11,7 +11,7 @@ if not root then error('Run this with: pnpm run art') end
 P = dofile(app.fs.joinPath(root, 'art', 'lib', 'pixel.lua'))
 P.root = root
 
-local groups = { 'ships', 'enemies', 'bosses', 'items', 'effects', 'backgrounds', 'splash' }
+local groups = { 'ships', 'enemies', 'bosses', 'items', 'effects', 'backgrounds', 'screens' }
 local everything = #groups
 if app.params.only and app.params.only ~= '' then
   groups = {}

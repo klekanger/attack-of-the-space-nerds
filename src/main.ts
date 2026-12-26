@@ -96,7 +96,6 @@ window.addEventListener('load', () => {
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {
-      game.splashScreen.update(delta);
       game.splashScreen.draw(context);
 
       if (game.audioEnabled) introMusic.play();

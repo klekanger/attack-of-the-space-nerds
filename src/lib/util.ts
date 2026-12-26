@@ -74,3 +74,8 @@ export function isMobile(): boolean {
 export function snapToPixel(value: number): number {
   return Math.round(value / PIXEL_SCALE) * PIXEL_SCALE;
 }
+
+// A score as it is shown on the screen, with at least six digits
+export function padScore(score: number): string {
+  return String(score).padStart(6, '0');
+}

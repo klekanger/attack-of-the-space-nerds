@@ -151,7 +151,7 @@ export class Game implements IGame {
     this.width = canvas.width;
     this.height = canvas.height;
     this.background = new Background(this);
-    this.splashScreen = new SplashScreen(this);
+    this.splashScreen = new SplashScreen();
     this.ui = new Ui(this);
     this.player = new Player(this);
     this.inputHandler = new InputHandler(this);

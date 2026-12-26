@@ -1,48 +1,50 @@
 // The intro screen has two pages that take turns: the title page and the high score list
 export const introScreenHtml = `
-<div id="intro-screen" class="flyin">
-
-  <button aria-label="Toggle audio" id="speaker-symbol"></button>
+<div id="intro-screen">
 
   <div id="title-page" class="intro-page">
-    <div class="spacer"></div>
+    <img
+      id="title-bosses"
+      alt="The five bosses rising behind the planet: the Sysadmin, Mega Geek, Lord Big Ears, Professor Paradox and Captain Cool"
+    />
 
-    <div class="title">
-      <div class="title-text">Attack of the</div>
-      <div class="title-text">Space Nerds</div>
+    <div id="title-high-score">
+      <span class="label">Hi</span> <span id="title-high-score-value"></span>
     </div>
 
-    <div id="skill-buttons" role="group" aria-label="Difficulty"></div>
+    <button id="speaker-symbol" type="button"></button>
 
-    <div class="btn-audio-container">
-      <button id="btn-play" class="btn-play"></button>
-    </div>
+    <h1 class="title">
+      <span class="title-text">Attack of the</span>
+      <img id="title-logo" alt="Space Nerds" />
+    </h1>
 
-    <button id="btn-phone" aria-haspopup="dialog"></button>
+    <nav id="menu" aria-label="Main menu">
+      <button id="btn-play" type="button" class="menu-item btn-play">Start game</button>
+      <button id="btn-skill" type="button" class="menu-item">
+        Skill <span id="skill-value"></span>
+      </button>
+      <button id="btn-scores" type="button" class="menu-item">High scores</button>
+      <button id="btn-phone" type="button" class="menu-item" aria-haspopup="dialog"></button>
+    </nav>
 
     <div id="phone-panel" class="panel" role="dialog" aria-labelledby="phone-title" hidden>
       <div id="phone-title" class="panel-title">Phone controller</div>
       <div id="phone-qr"></div>
       <div id="phone-status" role="status"></div>
-      <button id="btn-phone-close" class="btn-panel-close">Close</button>
+      <button id="btn-phone-close" type="button" class="btn-panel-close">Close</button>
     </div>
 
-    <div class="spacer"></div>
-    <div class="credit-text-large">
-      Game by <a href="https://www.lekanger.no">Kurt Lekanger</a>
-    </div>
-    <div class="credit-text">
-      Intro Music by
-      <a href="https://soundcloud.com/gundatsch">Gundatsch</a>
+    <div class="credits">
+      <span>Game by <a href="https://www.lekanger.no">Kurt Lekanger</a></span>
+      <span>Music by <a href="https://soundcloud.com/gundatsch">Gundatsch</a></span>
     </div>
   </div>
 
   <div id="scores-page" class="intro-page" hidden>
-    <div class="scores-title">High scores</div>
+    <h2 class="scores-title">High scores</h2>
     <ol id="scores-list"></ol>
-    <div class="btn-audio-container">
-      <button id="btn-scores-play" class="btn-play"></button>
-    </div>
+    <button id="btn-scores-play" type="button" class="btn-panel-close btn-play">Start game</button>
   </div>
 </div>
 `;

@@ -1,7 +1,7 @@
 import { COMBO_WINDOW, HUD_BAR_HEIGHT, PIXEL_SCALE } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
 import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
-import { clamp, snapToPixel } from '../lib/util';
+import { clamp, padScore, snapToPixel } from '../lib/util';
 import { GameMode, type IGame, type IUi } from '../types';
 
 // The text of the bars is 8 pixels of artwork high, which gives 30 characters across the screen
@@ -28,11 +28,6 @@ const COLORS = {
   danger: '#e8413c',
   dangerEmpty: '#5a1030',
 };
-
-// Scores are shown with at least six digits
-function padScore(score: number): string {
-  return String(score).padStart(6, '0');
-}
 
 export class Ui implements IUi {
   fontSize: number;
