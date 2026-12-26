@@ -103,6 +103,9 @@ export class RemoteController implements IRemoteController {
       onStatus: (status) => {
         this.setStatus(status);
       },
+      onPeer: () => {
+        this.phoneConnected();
+      },
     });
   }
 
@@ -166,16 +169,23 @@ export class RemoteController implements IRemoteController {
     }
   }
 
+  /**
+   * A phone has connected. It may be a new one that takes the place of another, which the game
+   * is not told has left. It starts counting its messages from zero, holds nothing down yet,
+   * and needs to hear how the game is going.
+   */
+  phoneConnected() {
+    this.setKeys([]);
+    this.lastSeq = -1;
+    this.sentStatus = '';
+    this.sinceStatus = STATUS_INTERVAL;
+  }
+
   private setStatus(status: LinkStatus) {
     const wasConnected = this.isConnected;
     this.status = status;
 
-    if (status === 'connected') {
-      // A phone that connects starts counting from zero, and needs to hear how the game is going
-      this.lastSeq = -1;
-      this.sentStatus = '';
-      this.sinceStatus = STATUS_INTERVAL;
-    } else if (wasConnected) {
+    if (wasConnected && status !== 'connected') {
       // The phone is gone: let go of what it held down, and wait for it
       this.setKeys([]);
       this.game.pause();

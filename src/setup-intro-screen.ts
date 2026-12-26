@@ -46,15 +46,14 @@ function setupPhoneController(remote: IRemoteController) {
   showStatus();
 
   phoneButton.addEventListener('click', () => {
-    if (!remote.isOpen) {
-      remote.open();
+    remote.open();
 
-      // Draw the QR code as an SVG picture, which stays sharp at any size
-      const code = qrcode(0, 'M');
-      code.addData(remote.url);
-      code.make();
-      qr.innerHTML = code.createSvgTag({ margin: 2, scalable: true });
-    }
+    // The intro screen is built again after every game, so the code is drawn every time.
+    // As an SVG picture, which stays sharp at any size.
+    const code = qrcode(0, 'M');
+    code.addData(remote.url);
+    code.make();
+    qr.innerHTML = code.createSvgTag({ margin: 2, scalable: true });
 
     panel.hidden = false;
     closeButton.focus();
