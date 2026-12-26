@@ -1,7 +1,38 @@
-import { COMBO_WINDOW } from '../constants';
+import { COMBO_WINDOW, HUD_BAR_HEIGHT, PIXEL_SCALE } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
 import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
+import { clamp, snapToPixel } from '../lib/util';
 import { GameMode, type IGame, type IUi } from '../types';
+
+// The text of the bars is 8 pixels of artwork high, which gives 30 characters across the screen
+const TEXT_SIZE = 8 * PIXEL_SCALE;
+// From the edge of the screen to what is in the bars
+const BAR_PADDING = 8 * PIXEL_SCALE;
+// Between an icon and the text that belongs to it
+const GAP = 4 * PIXEL_SCALE;
+// How many blocks a full weapon timer, combo timer and boss have
+const WEAPON_BLOCKS = 8;
+const COMBO_BLOCKS = 4;
+const BOSS_BLOCKS = 24;
+
+const COLORS = {
+  bar: '#0b0b1a',
+  border: '#7b5fc7',
+  label: '#ff6fae',
+  text: '#ffffff',
+  key: '#f08a2c',
+  selected: '#ffc93c',
+  spread: '#8fe36a',
+  laser: '#9fe4ff',
+  empty: '#3a4058',
+  danger: '#e8413c',
+  dangerEmpty: '#5a1030',
+};
+
+// Scores are shown with at least six digits
+function padScore(score: number): string {
+  return String(score).padStart(6, '0');
+}
 
 export class Ui implements IUi {
   fontSize: number;
@@ -9,13 +40,13 @@ export class Ui implements IUi {
   textColor: string;
 
   constructor(private readonly game: IGame) {
-    this.fontSize = 25;
+    this.fontSize = TEXT_SIZE;
     this.fontFamily = 'Press Start 2P';
     this.textColor = 'rgba(215 225 230 / 1)';
   }
 
   /**
-   * Draw the UI on the canvas. Score, level and lives.
+   * Draw the UI on the canvas: the bars with the score and the lives, and the texts on top of the game.
    *
    * @param context { CanvasRenderingContext2D } - The canvas rendering context
    */
@@ -27,19 +58,11 @@ export class Ui implements IUi {
     context.font = `${this.fontSize}px '${this.fontFamily}'`;
     context.textAlign = 'left';
 
-    context.fillText(`Score: ${this.game.score}`, 20, 40);
-    context.fillText(`World ${this.game.levelRunner.label}`, 20, 80);
-
-    // Draw miniatures of player ship on canvas, representing lives left
-    for (let i = 0; i < this.game.lives; i++) {
-      drawSprite(context, sprites.life, this.game.width - i * 52 - 64, 16);
-    }
-
-    this.drawHighScore(context);
+    // What belongs to the play area is drawn first, so that the bars cover it
     this.drawCombo(context);
-    this.drawBombs(context);
-    this.drawWeapon(context);
     this.drawBossHealth(context);
+    this.drawTopBar(context);
+    this.drawBottomBar(context);
 
     if (
       this.game.gameMode === GameMode.PLAYING ||
@@ -217,106 +240,188 @@ export class Ui implements IUi {
     context.restore();
   }
 
-  // The name of the boss, and a bar with the lives it has left. The marks show where its next phase starts.
-  drawBossHealth(context: CanvasRenderingContext2D) {
-    const { boss } = this.game;
-
-    if (!boss) return;
-
-    const width = 560;
-    const height = 18;
-    const x = (this.game.width - width) / 2;
-    const y = 150;
-
-    context.save();
-    context.textAlign = 'center';
-    context.font = `18px '${this.fontFamily}'`;
-    context.fillStyle = 'rgb(255 110 110)';
-    context.fillText(boss.name, this.game.width / 2, y - 12);
-    context.fillStyle = 'rgb(255 255 255 / 15%)';
-    context.fillRect(x, y, width, height);
-    context.fillStyle = 'rgb(255 70 70)';
-    context.fillRect(
-      x,
-      y,
-      width * Math.max(boss.lives / boss.maxLives, 0),
-      height
-    );
-    context.fillStyle = 'rgb(0 0 0 / 60%)';
-    context.fillRect(x + width / 3 - 2, y, 4, height);
-    context.fillRect(x + (2 * width) / 3 - 2, y, 4, height);
-    context.restore();
-  }
-
-  // The high score, or the score if it is higher, at the top of the screen
-  drawHighScore(context: CanvasRenderingContext2D) {
-    const highScore = Math.max(this.game.highScore, this.game.score);
+  // The bar at the top of the screen: the score, the high score and the level
+  drawTopBar(context: CanvasRenderingContext2D) {
+    const { width, score, levelRunner } = this.game;
+    const highScore = Math.max(this.game.highScore, score);
+    const columns: Array<[CanvasTextAlign, number, string, string]> = [
+      ['left', BAR_PADDING, 'SCORE', padScore(score)],
+      ['center', width / 2, 'HI-SCORE', padScore(highScore)],
+      ['right', width - BAR_PADDING, 'WORLD', levelRunner.label.toUpperCase()],
+    ];
 
     context.save();
-    context.font = `18px '${this.fontFamily}'`;
-    context.textAlign = 'center';
-    context.fillStyle = 'rgb(215 171 65)';
-    context.fillText(`Hi: ${highScore}`, this.game.width / 2, 36);
-    context.restore();
-  }
+    context.fillStyle = COLORS.bar;
+    context.fillRect(0, 0, width, HUD_BAR_HEIGHT);
+    context.fillStyle = COLORS.border;
+    context.fillRect(0, HUD_BAR_HEIGHT - PIXEL_SCALE, width, PIXEL_SCALE);
 
-  // The score multiplier, with a bar that shows the time left to keep the combo going
-  drawCombo(context: CanvasRenderingContext2D) {
-    if (this.game.multiplier < 2) return;
-
-    context.save();
-    context.fillStyle = 'rgb(251 235 78)';
-    context.fillText(`x${this.game.multiplier}`, 20, 125);
-    context.fillRect(
-      110,
-      105,
-      150 * Math.max(this.game.comboTimer / COMBO_WINDOW, 0),
-      14
-    );
-    context.restore();
-  }
-
-  // One icon for each bomb the player has, and the key that sets them off
-  drawBombs(context: CanvasRenderingContext2D) {
-    const { bombs, width } = this.game;
-
-    if (bombs < 1) return;
-
-    const icon = sprites.bombIcon;
-
-    for (let i = 0; i < bombs; i++) {
-      drawSprite(context, icon, width - i * 50 - 55 - icon.width / 2, 79);
+    for (const [align, x, label, value] of columns) {
+      context.textAlign = align;
+      context.fillStyle = COLORS.label;
+      context.fillText(label, x, 2 * PIXEL_SCALE + TEXT_SIZE);
+      context.fillStyle = COLORS.text;
+      context.fillText(value, x, 12 * PIXEL_SCALE + TEXT_SIZE);
     }
 
-    // The key that sets off a bomb. With touch there is a button for it.
-    if (this.game.usesTouch) return;
-
-    context.save();
-    context.font = `16px '${this.fontFamily}'`;
-    context.textAlign = 'right';
-    context.textBaseline = 'middle';
-    context.fillStyle = 'rgb(240 138 44)';
-    context.fillText('B', width - bombs * 50 - 30, 97);
     context.restore();
   }
 
-  // The name of the weapon from a power-up, with a bar that shows the time left
-  drawWeapon(context: CanvasRenderingContext2D) {
+  // The bar at the bottom of the screen: the lives, the weapon from a power-up and the bombs
+  drawBottomBar(context: CanvasRenderingContext2D) {
+    const { width, height, lives } = this.game;
+    const top = height - HUD_BAR_HEIGHT;
+
+    context.save();
+    context.fillStyle = COLORS.bar;
+    context.fillRect(0, top, width, HUD_BAR_HEIGHT);
+    context.fillStyle = COLORS.border;
+    context.fillRect(0, top, width, PIXEL_SCALE);
+
+    // One small ship for each life
+    const { life } = sprites;
+    const lifeStep = life.width + 3 * PIXEL_SCALE;
+    const lifeY = top + 7 * PIXEL_SCALE;
+
+    for (let i = 0; i < lives; i++) {
+      drawSprite(context, life, BAR_PADDING + i * lifeStep, lifeY);
+    }
+
+    const livesEnd = BAR_PADDING + Math.max(lives, 0) * lifeStep;
+    const bombsStart = this.drawBombs(context, top + 8 * PIXEL_SCALE);
+
+    this.drawWeapon(context, livesEnd, bombsStart, top + 8 * PIXEL_SCALE);
+    context.restore();
+  }
+
+  /**
+   * The bomb icon with the number of bombs, and the key that sets them off, at the right end of the bottom bar.
+   *
+   * @returns { number } - The left edge of what is drawn
+   */
+  drawBombs(context: CanvasRenderingContext2D, y: number): number {
+    const { bombs, width, usesTouch } = this.game;
+    const icon = sprites.bombIcon;
+    const count = String(bombs);
+    const iconX =
+      width - BAR_PADDING - count.length * TEXT_SIZE - GAP - icon.width;
+
+    context.textAlign = 'right';
+    context.fillStyle = COLORS.text;
+    context.fillText(count, width - BAR_PADDING, y + TEXT_SIZE);
+    drawSprite(context, icon, iconX, y);
+
+    // With touch there is a button for the bomb, so there is no key to show
+    if (usesTouch) return iconX;
+
+    context.fillStyle = COLORS.key;
+    context.fillText('B', iconX - GAP, y + TEXT_SIZE);
+
+    return iconX - GAP - TEXT_SIZE;
+  }
+
+  // The name of the weapon from a power-up, with blocks that show the time left.
+  // It is placed in the middle of the room between the lives and the bombs.
+  drawWeapon(
+    context: CanvasRenderingContext2D,
+    from: number,
+    to: number,
+    y: number
+  ) {
     const { weapon, weaponTimer, weaponDuration } = this.game.player;
 
     if (weapon === 'single') return;
 
-    context.save();
-    context.font = `18px '${this.fontFamily}'`;
-    context.fillStyle =
-      weapon === 'laser' ? 'rgb(90 200 255)' : 'rgb(120 255 120)';
-    context.fillText(weapon.toUpperCase(), 20, this.game.height - 45);
-    context.fillRect(
-      20,
-      this.game.height - 35,
-      150 * Math.max(weaponTimer / weaponDuration, 0),
-      10
+    const name = weapon.toUpperCase();
+    const block = { width: 4 * PIXEL_SCALE, height: TEXT_SIZE };
+    const blocksWidth =
+      WEAPON_BLOCKS * block.width + (WEAPON_BLOCKS - 1) * PIXEL_SCALE;
+    const totalWidth = name.length * TEXT_SIZE + GAP + blocksWidth;
+    const x = snapToPixel(from + (to - from - totalWidth) / 2);
+    const blocksX = x + name.length * TEXT_SIZE + GAP;
+    const filled = Math.ceil(
+      clamp(weaponTimer / weaponDuration, 0, 1) * WEAPON_BLOCKS
     );
+    const color = weapon === 'laser' ? COLORS.laser : COLORS.spread;
+
+    context.textAlign = 'left';
+    context.fillStyle = color;
+    context.fillText(name, x, y + TEXT_SIZE);
+
+    for (let i = 0; i < WEAPON_BLOCKS; i++) {
+      context.fillStyle = i < filled ? color : COLORS.empty;
+      context.fillRect(
+        blocksX + i * (block.width + PIXEL_SCALE),
+        y,
+        block.width,
+        block.height
+      );
+    }
+  }
+
+  // The score multiplier, just below the top bar, with blocks that show the time left to keep the combo going
+  drawCombo(context: CanvasRenderingContext2D) {
+    const { multiplier, comboTimer, width } = this.game;
+
+    if (multiplier < 2) return;
+
+    const right = width - BAR_PADDING;
+    const top = HUD_BAR_HEIGHT + 8 * PIXEL_SCALE;
+    const block = 3 * PIXEL_SCALE;
+    const filled = Math.ceil(
+      clamp(comboTimer / COMBO_WINDOW, 0, 1) * COMBO_BLOCKS
+    );
+
+    context.save();
+    context.textAlign = 'right';
+    context.fillStyle = COLORS.selected;
+    context.fillText(`X${multiplier}`, right, top + TEXT_SIZE);
+
+    // The blocks disappear from the left, towards the edge of the screen
+    for (let i = 0; i < COMBO_BLOCKS; i++) {
+      context.fillStyle = i < filled ? COLORS.selected : COLORS.empty;
+      context.fillRect(
+        right - (i + 1) * block - i * PIXEL_SCALE,
+        top + TEXT_SIZE + 2 * PIXEL_SCALE,
+        block,
+        2 * PIXEL_SCALE
+      );
+    }
+
+    context.restore();
+  }
+
+  // The name of the boss, just below the top bar, and blocks for the lives it has left.
+  // The blocks are in three groups: its next phase starts when a group is empty.
+  drawBossHealth(context: CanvasRenderingContext2D) {
+    const { boss, width } = this.game;
+
+    if (!boss) return;
+
+    const block = 4 * PIXEL_SCALE;
+    const groupGap = 2 * PIXEL_SCALE;
+    const perGroup = BOSS_BLOCKS / 3;
+    const totalWidth =
+      BOSS_BLOCKS * block + (BOSS_BLOCKS - 3) * PIXEL_SCALE + 2 * groupGap;
+    const left = snapToPixel((width - totalWidth) / 2);
+    const top = HUD_BAR_HEIGHT + 2 * PIXEL_SCALE;
+    const filled = Math.ceil(
+      clamp(boss.lives / boss.maxLives, 0, 1) * BOSS_BLOCKS
+    );
+
+    context.save();
+    context.textAlign = 'center';
+    context.fillStyle = COLORS.danger;
+    context.fillText(boss.name.toUpperCase(), width / 2, top + TEXT_SIZE);
+
+    for (let i = 0; i < BOSS_BLOCKS; i++) {
+      const group = Math.floor(i / perGroup);
+      const x = left + i * block + (i - group) * PIXEL_SCALE + group * groupGap;
+
+      context.fillStyle = i < filled ? COLORS.danger : COLORS.dangerEmpty;
+      context.fillRect(x, top + TEXT_SIZE + 2 * PIXEL_SCALE, block, block);
+    }
+
     context.restore();
   }
 }

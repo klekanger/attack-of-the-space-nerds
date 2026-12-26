@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HUD_BAR_HEIGHT } from '../constants';
 import { createTestGame } from '../test/create-game';
 
 describe('player movement', () => {
@@ -57,6 +58,22 @@ describe('player movement', () => {
     expect(player.x).toBe(5);
     expect(player.speedX).toBe(0);
     expect(player.speedY).toBe(0);
+  });
+
+  it('starts above the bar at the bottom of the screen, and can not fly into it', () => {
+    const game = createTestGame();
+    const { player } = game;
+    const barTop = game.height - HUD_BAR_HEIGHT;
+
+    expect(player.y + player.height).toBeLessThan(barTop);
+
+    game.keys = ['ArrowDown'];
+    for (let frame = 0; frame < 100; frame++) player.update(10);
+    expect(player.y + player.height).toBeLessThan(barTop);
+
+    player.steerBy(0, 500);
+    for (let frame = 0; frame < 100; frame++) player.update(10);
+    expect(player.y + player.height).toBeLessThan(barTop);
   });
 
   it('shoots from where the ship is', () => {

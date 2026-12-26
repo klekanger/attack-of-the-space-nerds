@@ -1,6 +1,24 @@
 :root {
   --canvas-width: 960px;
   --canvas-height: 1600px;
+
+  /* The height of the strip at the bottom of the window that the touch buttons are in */
+  --touch-strip: 0px;
+}
+
+/*
+ * With a touch screen the stage leaves room below it for the pause and bomb buttons, so that they
+ * do not cover the bar with the lives and the bombs. The class is for a computer with a touch screen,
+ * and is set when the player first touches it.
+ */
+@media (pointer: coarse) {
+  :root {
+    --touch-strip: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+
+:root.uses-touch {
+  --touch-strip: calc(64px + env(safe-area-inset-bottom));
 }
 
 * {
@@ -16,12 +34,12 @@ body {
   overflow: hidden;
 }
 
-/* Fills the window, with the stage in the middle */
+/* Fills the window above the touch buttons, with the stage in the middle */
 #container {
   display: grid;
   place-items: center;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--touch-strip));
+  height: calc(100dvh - var(--touch-strip));
   overflow: hidden;
 }
 
@@ -34,8 +52,8 @@ body {
   position: relative;
 
   /* As large as the window has room for, in height or in width (a phone held upright) */
-  height: min(100vh, var(--canvas-height), 100vw * 5 / 3);
-  height: min(100dvh, var(--canvas-height), 100vw * 5 / 3);
+  height: min(100vh - var(--touch-strip), var(--canvas-height), 100vw * 5 / 3);
+  height: min(100dvh - var(--touch-strip), var(--canvas-height), 100vw * 5 / 3);
   aspect-ratio: 3 / 5;
   container-type: size;
   overflow: hidden;
@@ -58,14 +76,14 @@ body {
   touch-action: none;
 }
 
-/* Buttons for touch screens, in the lower corners of the window: below the canvas on a phone held upright */
+/* Buttons for touch screens, in the lower corners of the window, in the strip below the stage */
 #touch-controls {
   position: fixed;
   inset: auto 0 0;
   display: flex;
   justify-content: space-between;
-  padding: 12px;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 8px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
   z-index: 20;
   pointer-events: none;
 }
@@ -104,10 +122,10 @@ body {
 
 #touch-controls button {
   position: relative;
-  width: 64px;
-  height: 64px;
-  background-color: rgb(27 27 58 / 60%);
-  border: 4px solid rgb(107 117 144 / 80%);
+  width: 72px;
+  height: 48px;
+  background-color: #1b1b3a;
+  border: 4px solid #6b7590;
   pointer-events: auto;
   touch-action: none;
   user-select: none;
@@ -125,17 +143,17 @@ body {
 
 .pause-icon {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   margin: auto;
   border: solid rgb(216 222 234);
-  border-width: 0 8px;
+  border-width: 0 6px;
 }
 
 #touch-bomb-icon {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   margin: auto;
   image-rendering: pixelated;
 }

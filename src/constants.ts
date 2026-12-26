@@ -17,3 +17,7 @@ export const MAX_MULTIPLIER = 8;
 
 // Points for completing a level, multiplied by the level number and the lives left
 export const CLEAR_BONUS = 50;
+
+// The height of the bars at the top and bottom of the screen that show the score and the lives.
+// The game is played between them.
+export const HUD_BAR_HEIGHT = 22 * PIXEL_SCALE;

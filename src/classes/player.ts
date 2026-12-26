@@ -1,4 +1,4 @@
-import { PIXEL_SCALE, WEAPON_DURATION } from '../constants';
+import { HUD_BAR_HEIGHT, PIXEL_SCALE, WEAPON_DURATION } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
 import {
   OVERCLOCK_BONUS,
@@ -93,7 +93,7 @@ export class Player implements IPlayer {
    */
   reset() {
     this.x = this.game.width / 2 - this.width / 2;
-    this.y = this.game.height - this.height - BOTTOM_MARGIN;
+    this.y = this.limits.maxY;
     this.speedX = 0;
     this.speedY = 0;
     this.dragTarget = undefined;
@@ -267,7 +267,8 @@ export class Player implements IPlayer {
       minX: EDGE_MARGIN,
       maxX: this.game.width - this.width - EDGE_MARGIN,
       minY: this.game.height * TOP_LIMIT,
-      maxY: this.game.height - this.height - BOTTOM_MARGIN,
+      // The bar at the bottom of the screen must not cover the ship
+      maxY: this.game.height - HUD_BAR_HEIGHT - this.height - BOTTOM_MARGIN,
     };
   }
 
