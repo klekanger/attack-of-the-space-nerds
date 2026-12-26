@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 
+
+# Aseprite files written by `npm run art`
+art/aseprite
+
+# Cloudflare: local state of the dev server, and types written by `pnpm run types`
+.wrangler
+worker/worker-configuration.d.ts
+.dev.vars

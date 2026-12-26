@@ -16,24 +16,138 @@ body {
   overflow: hidden;
 }
 
+/* Fills the window, with the stage in the middle */
 #container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  place-items: center;
   height: 100vh;
-  margin: auto;
-  position: relative;
+  height: 100dvh;
   overflow: hidden;
 }
 
+/*
+ * The box that the game is shown in: the canvas, and the HTML that lies on top of it.
+ * It follows the size of the window, and what is inside takes its sizes from it
+ * (the cqw unit is one hundredth of its width), so nothing needs to be measured in code.
+ */
+#stage {
+  position: relative;
+
+  /* As large as the window has room for, in height or in width (a phone held upright) */
+  height: min(100vh, var(--canvas-height), 100vw * 5 / 3);
+  height: min(100dvh, var(--canvas-height), 100vw * 5 / 3);
+  aspect-ratio: 3 / 5;
+  container-type: size;
+  overflow: hidden;
+}
+
+/*
+ * The unit that the HTML on the stage is sized with. It is one pixel on a stage that is between 360px
+ * and 540px wide (a phone, or a small window). On a wider stage it grows with it, so that a large screen
+ * gets large text, and on a narrower one it shrinks, so that everything still fits.
+ */
+#stage > * {
+  --u: clamp(min(1px, 0.278cqw), 0.185cqw, 1.8px);
+}
+
 #canvas1 {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: black;
+  display: block;
+  width: 100%;
   height: 100%;
-  max-height: var(--canvas-height);
+  background: black;
   opacity: 0.8;
+  touch-action: none;
+}
+
+/* Buttons for touch screens, in the lower corners of the window: below the canvas on a phone held upright */
+#touch-controls {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Covers the page when a phone is held sideways, where the game does not fit */
+#rotate-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  background-color: rgb(11 11 26);
+  color: rgb(255 201 60);
+  font-family: 'Press Start 2P', cursive;
+  font-size: 16px;
+  touch-action: none;
+}
+
+#rotate-notice[hidden] {
+  display: none;
+}
+
+.rotate-phone {
+  width: 40px;
+  height: 68px;
+  border: 4px solid rgb(216 222 234);
+  border-bottom-width: 12px;
+}
+
+#touch-controls[hidden] {
+  display: none;
+}
+
+#touch-controls button {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  background-color: rgb(27 27 58 / 60%);
+  border: 4px solid rgb(107 117 144 / 80%);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch-controls button:active {
+  border-color: rgb(255 201 60);
+}
+
+#touch-controls button:disabled {
+  opacity: 0.35;
+}
+
+.pause-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border: solid rgb(216 222 234);
+  border-width: 0 8px;
+}
+
+#touch-bomb-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+
+#touch-bomb-count {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  font-family: 'Press Start 2P', cursive;
+  font-size: 12px;
+  color: rgb(255 201 60);
 }
 
 .spacer {
@@ -46,12 +160,25 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(117 212 125 / 50%);
+  background-color: rgb(117 212 125 / 50%);
   border-radius: 4px;
 }
 
 #intro {
-  max-height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+#intro:empty {
+  display: none;
+}
+
+#intro-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 }
 
 .title {
@@ -62,47 +189,255 @@ body {
   width: fit-content;
   text-align: center;
   height: 100%;
-  color: rgba(251 235 78 / 100%);
+  color: rgb(251 235 78 / 100%);
   z-index: 10;
   margin: auto;
-  padding-bottom: 8rem;
+  padding-bottom: 4em;
+  padding-top: 2.7em;
 
   /* cycle through colors */
   animation: color-change 10s infinite;
 }
 
 .title-text {
-  background-color: rgba(10 10 10 / 50%);
-  padding: 1rem;
-  border-radius: 8px;
-  font-size: calc(12px + 2vw);
+  padding: calc(16 * var(--u));
+  /* A hard shadow keeps the text readable on the space background */
+  text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
+  white-space: nowrap;
+  font-size: 6.2cqw;
 }
 
-#btn-ready,
-#btn-play,
-#btn-audio-no,
-#btn-audio-yes {
+.btn-play {
   font-family: 'Press Start 2P', cursive;
-  font-size: 20px;
+  font-size: calc(20 * var(--u));
   border-radius: 8px;
-  background-color: rgba(26 44 42 / 90%);
+  background-color: rgb(26 44 42 / 90%);
   color: #eff70b;
   border: 2px solid #f2f59a;
   z-index: 10;
   transition: 0.3s;
-  padding: 1rem;
+  padding: calc(16 * var(--u));
+}
+
+.btn-skill {
+  font-family: 'Press Start 2P', cursive;
+  font-size: calc(14 * var(--u));
+  border-radius: 8px;
+  background-color: rgb(26 44 42 / 90%);
+  color: #a3adc2;
+  border: 2px solid #6b7590;
+  z-index: 10;
+  transition: 0.3s;
+  padding: calc(11.2 * var(--u));
+  cursor: pointer;
+}
+
+.btn-skill:hover {
+  color: #f2f59a;
+}
+
+.btn-skill[aria-pressed='true'] {
+  color: #0b0b1a;
+  background-color: #ffc93c;
+  border-color: #fff08a;
+}
+
+#skill-buttons {
+  display: flex;
+  justify-content: center;
+  column-gap: calc(11.2 * var(--u));
+  margin-bottom: calc(24 * var(--u));
+  z-index: 10;
+}
+
+#btn-phone {
+  display: block;
+  margin: calc(24 * var(--u)) auto 0;
+  font-family: 'Press Start 2P', cursive;
+  font-size: calc(12 * var(--u));
+  border-radius: 8px;
+  background-color: rgb(26 44 42 / 90%);
+  color: #a3adc2;
+  border: 2px solid #6b7590;
+  z-index: 10;
+  transition: 0.3s;
+  padding: calc(11.2 * var(--u));
+  cursor: pointer;
+}
+
+#btn-phone:hover {
+  color: #f2f59a;
+}
+
+#btn-phone.connected {
+  color: #75d47d;
+  border-color: #75d47d;
+}
+
+#btn-phone[hidden],
+.panel[hidden],
+.intro-page[hidden],
+#phone-qr[hidden] {
+  display: none;
+}
+
+/* A box on top of the screen: the QR code that connects a phone, the name form, or the question after a game */
+.panel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: calc(16 * var(--u));
+  width: min(90%, calc(352 * var(--u)));
+  padding: calc(20 * var(--u));
+  font-family: 'Press Start 2P', cursive;
+  font-size: calc(10 * var(--u));
+  line-height: 1.6;
+  text-align: center;
+  color: #f8f8f8;
+  background-color: #0b0b1a;
+  border: 4px solid #ffc93c;
+}
+
+/* Below the game over text on the canvas */
+#play-again {
+  top: 70%;
+  width: max-content;
+  padding: calc(20 * var(--u)) calc(32 * var(--u));
+}
+
+.panel-title {
+  font-size: calc(14 * var(--u));
+  color: #ffc93c;
+}
+
+/* A QR code needs dark squares on a light background to be read */
+#phone-qr {
+  width: 100%;
+  background-color: #fff;
+}
+
+#phone-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.btn-panel-close {
+  font-family: 'Press Start 2P', cursive;
+  font-size: calc(12 * var(--u));
+  color: #eff70b;
+  background-color: rgb(26 44 42 / 90%);
+  border: 2px solid #f2f59a;
+  border-radius: 8px;
+  padding: calc(11.2 * var(--u));
+  cursor: pointer;
+}
+
+.panel-buttons {
+  display: flex;
+  column-gap: calc(16 * var(--u));
+}
+
+/* The title page and the high score page of the intro screen take turns */
+.intro-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#scores-page {
+  align-items: center;
+  row-gap: calc(24 * var(--u));
+  padding: calc(16 * var(--u)) 0 calc(32 * var(--u));
+  font-family: 'Press Start 2P', cursive;
+}
+
+.scores-title {
+  font-size: calc(20 * var(--u));
+  color: #ffc93c;
+  text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
+  z-index: 10;
+
+  /* Below the row of enemies on the splash picture */
+  margin-top: 8cqw;
+}
+
+/* Takes the height that is left. The rows that there is no room for are left out. */
+#scores-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  width: min(92%, calc(432 * var(--u)));
+  margin: 0;
+  padding: calc(12 * var(--u));
+  list-style: none;
+  font-size: calc(12 * var(--u));
+  line-height: 1.6;
+  text-align: left;
+  background-color: rgb(11 11 26 / 75%);
+  z-index: 10;
+}
+
+/* Place, name, score and difficulty in columns */
+#scores-list li {
+  display: grid;
+  grid-template-columns: var(--rank-width, 4em) 1fr auto 6.5em;
+  column-gap: 0.5em;
+  padding: 0.3em 0;
+  color: #a3adc2;
+}
+
+#scores-list .rank {
+  text-align: right;
+}
+
+/* Marks the rows that are left out between the best and the player's own */
+#scores-list li.gap {
+  display: block;
+  text-align: center;
+}
+
+#scores-list li.own {
+  color: #ffc93c;
+}
+
+#scores-list .score {
+  text-align: right;
+  color: #f8f8f8;
+}
+
+#scores-list .skill {
+  text-align: right;
+}
+
+#player-name {
+  width: 100%;
+  box-sizing: border-box;
+  padding: calc(11.2 * var(--u));
+  font-family: 'Press Start 2P', cursive;
+
+  /* Smaller text than 16px makes a phone zoom in on the field */
+  font-size: max(16px, calc(16 * var(--u)));
+  text-align: center;
+  text-transform: uppercase;
+  color: #ffc93c;
+  background-color: #1a2c2a;
+  border: 2px solid #6b7590;
+  border-radius: 8px;
 }
 
 .btn-audio-container {
   display: flex;
   justify-content: space-evenly;
-  margin-left: 1rem;
-  margin-right: 1rem;
-  column-gap: 1rem;
-}
-
-#btn-audio-yes {
-  color: #0df409;
+  margin-left: calc(16 * var(--u));
+  margin-right: calc(16 * var(--u));
+  column-gap: calc(16 * var(--u));
 }
 
 .flyin {
@@ -119,10 +454,7 @@ body {
   }
 }
 
-#btn-play:hover,
-#btn-ready:hover,
-#btn-audio-no:hover,
-#btn-audio-yes:hover {
+.btn-play:hover {
   color: #75d47d;
   transform: scale(1.15);
   cursor: pointer;
@@ -135,7 +467,7 @@ body {
   opacity: 0.7;
   z-index: 10;
   margin: auto;
-  font-size: 10px;
+  font-size: calc(10 * var(--u));
   margin-bottom: 10px;
   padding-bottom: 15px;
   text-decoration: none;
@@ -144,16 +476,15 @@ body {
 .credit-text-large,
 .credit-text-large > a {
   font-family: 'Press Start 2P', cursive;
-  font-size: 15px;
+  font-size: calc(15 * var(--u));
   color: #f8f8f8;
   opacity: 0.7;
   z-index: 10;
   margin: auto;
   margin-bottom: 10px;
   text-decoration: none;
-  background-color: rgba(10 10 10 / 50%);
-  padding: 1rem;
-  border-radius: 8px;
+  padding: calc(16 * var(--u));
+  text-shadow: 2px 2px 0 rgb(11 11 26);
 }
 
 .credit-text-large > a {
@@ -169,9 +500,9 @@ body {
 #speaker-symbol {
   display: flex;
   flex-direction: row-reverse;
-  margin-right: 1rem;
-  margin-top: 1rem;
-  font-size: 40px;
+  margin-right: calc(16 * var(--u));
+  margin-top: calc(16 * var(--u));
+  font-size: calc(40 * var(--u));
   z-index: 11;
   background-color: transparent;
   border: none;
@@ -184,34 +515,28 @@ body {
   color: #e0aa67;
 }
 
-@media (max-width: 480px) {
+/* A narrow stage: a phone held upright, or a small window */
+@container (width <= 480px) {
   .title {
     padding-bottom: 0;
     width: 100%;
   }
 
-  .title-text {
-    background-color: rgba(10 10 10 / 50%);
-    padding: 1rem;
-    border-radius: 8px;
-    font-size: calc(15px + 2vw);
-  }
-
   #speaker-symbol {
-    right: 20px;
-    left: auto;
     transform: scale(0.7);
   }
 
   .credit-text-large,
   .credit-text-large > a {
-    font-size: 10px;
+    font-size: calc(10 * var(--u));
   }
 
-  #btn-play,
-  #btn-audio-no,
-  #btn-audio-yes {
-    font-size: 20px;
-    margin-top: 30px;
+  #btn-play {
+    margin-top: calc(30 * var(--u));
+  }
+
+  /* Ten letters of name, the score and the difficulty must fit on one row */
+  #scores-list {
+    font-size: 2.9cqw;
   }
 }

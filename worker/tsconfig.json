@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "lib": ["ESNext"],
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "skipLibCheck": true,
+    "types": ["./worker-configuration.d.ts"]
+  },
+  "include": [
+    "index.ts",
+    "../src/remote/room-code.ts",
+    "../src/lib/leaderboard.ts",
+    "../src/lib/score-limits.ts",
+    "../src/lib/skills.ts",
+    "../src/levels/worlds.ts",
+    "../src/constants.ts"
+  ]
+}

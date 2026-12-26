@@ -1,29 +1,28 @@
+import { drawSprite, type Sprite } from '../lib/assets';
 import type { IGame, ILayer } from '../types';
 
+/**
+ * A picture that scrolls down the screen and repeats.
+ * It must be at least as tall as the screen.
+ */
 export class Layer implements ILayer {
-  width: number;
-  height: number;
-  x: number;
   y: number;
 
   constructor(
     protected readonly game: IGame,
-    protected readonly image: HTMLImageElement,
-    protected readonly speed: number
+    public sprite: Sprite,
+    public speed: number
   ) {
-    this.width = game.width;
-    this.height = game.height * 2;
-    this.x = 0;
     this.y = 0;
   }
 
   update(delta: number) {
-    if (this.y >= this.height) this.y = 0;
-    this.y += this.speed * delta;
+    this.y = (this.y + this.speed * delta) % this.sprite.height;
   }
 
   draw(context: CanvasRenderingContext2D) {
-    context.drawImage(this.image, this.x, this.y);
-    context.drawImage(this.image, this.x, this.y - this.height);
+    // The copy above fills the gap that opens at the top when the picture moves down
+    drawSprite(context, this.sprite, 0, this.y);
+    drawSprite(context, this.sprite, 0, this.y - this.sprite.height);
   }
 }

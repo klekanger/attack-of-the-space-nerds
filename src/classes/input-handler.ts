@@ -1,5 +1,23 @@
 import { GameMode, type IGame, type IInputHandler } from '../types';
 
+// The keys that control the spaceship
+const GAME_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'a',
+  'd',
+  'w',
+  's',
+  ' ',
+]);
+
+// Makes letter keys work the same with and without caps lock or shift
+function normalizeKey(key: string): string {
+  return key.length === 1 ? key.toLowerCase() : key;
+}
+
 export class InputHandler implements IInputHandler {
   canvas: HTMLCanvasElement;
   mouseX: number;
@@ -7,9 +25,11 @@ export class InputHandler implements IInputHandler {
   isMouseDown: boolean;
   intervalId: number | undefined;
   previousMouseX: number;
+  // The finger that steers the ship, and where on the screen it was last
+  steeringTouch: { id: number; x: number; y: number } | undefined;
 
   constructor(private readonly game: IGame) {
-    this.canvas = document.querySelector('#canvas1')!;
+    this.canvas = game.canvas;
     this.mouseX = 0;
     this.mouseY = 0;
     this.isMouseDown = false;
@@ -21,53 +41,161 @@ export class InputHandler implements IInputHandler {
     this.setTouchEventListeners();
   }
 
-  // Add touch event listeners
+  /**
+   * Touch: the ship follows the movement of the first finger, and shoots while it is down.
+   * The listeners are on the whole page, so that the finger can also be outside the canvas.
+   */
   setTouchEventListeners() {
-    this.canvas.addEventListener('touchstart', (event) => {
-      event.preventDefault();
+    // Not passive, to be able to stop the browser from scrolling and zooming
+    const options = { passive: false };
 
-      const { x } = this.getMousePosition(event.touches[0], this.canvas);
+    document.addEventListener(
+      'touchstart',
+      (event) => {
+        if (this.ignoresTouch(event)) return;
 
-      if (x < this.game.player.x) {
-        this.game.keys = ['ArrowLeft', ' '];
-      } else if (x > this.game.player.x) {
-        this.game.keys = ['ArrowRight', ' '];
+        event.preventDefault();
+        this.game.usesTouch = true;
+
+        const touch = event.changedTouches[0];
+        const { gameMode } = this.game;
+
+        if (gameMode === GameMode.UPGRADE) {
+          const { x, y } = this.getMousePosition(touch, this.canvas);
+          this.game.chooseUpgradeAt(x, y);
+          return;
+        }
+
+        // The question about a new game has its own buttons
+        if (gameMode === GameMode.GAMEOVER) return;
+
+        // A second finger on the screen sets off a bomb
+        if (this.steeringTouch) {
+          this.game.useBomb();
+          return;
+        }
+
+        // A touch continues a paused game
+        if (gameMode === GameMode.PAUSED) this.game.togglePause();
+
+        this.steeringTouch = {
+          id: touch.identifier,
+          x: touch.clientX,
+          y: touch.clientY,
+        };
+        if (!this.game.keys.includes(' ')) this.game.keys.push(' ');
+      },
+      options
+    );
+
+    document.addEventListener(
+      'touchmove',
+      (event) => {
+        if (this.ignoresTouch(event)) return;
+
+        event.preventDefault();
+
+        const steering = this.steeringTouch;
+        const touch = [...event.changedTouches].find(
+          (touch) => touch.identifier === steering?.id
+        );
+
+        if (!steering || !touch) return;
+
+        const scale = this.canvasScale;
+
+        this.game.player.steerBy(
+          (touch.clientX - steering.x) * scale,
+          (touch.clientY - steering.y) * scale
+        );
+        steering.x = touch.clientX;
+        steering.y = touch.clientY;
+      },
+      options
+    );
+
+    const endTouch = (event: TouchEvent) => {
+      const id = this.steeringTouch?.id;
+
+      if ([...event.changedTouches].some((touch) => touch.identifier === id)) {
+        this.stopSteering();
       }
-    });
+    };
 
-    this.canvas.addEventListener('touchend', (event) => {
-      event.preventDefault();
+    document.addEventListener('touchend', endTouch);
+    document.addEventListener('touchcancel', endTouch);
+  }
 
-      this.game.keys = [];
-    });
+  // The intro screen and the buttons on the page handle their own touches, and the notice to rotate the phone takes none
+  ignoresTouch(event: TouchEvent): boolean {
+    return (
+      this.game.gameMode === GameMode.IDLE ||
+      (event.target instanceof Element &&
+        event.target.closest(
+          'button, #rotate-notice, #name-entry, #play-again'
+        ) !== null)
+    );
+  }
 
-    this.canvas.addEventListener('touchcancel', (event) => {
-      event.preventDefault();
+  // The steering finger is gone: stop the ship and the shooting
+  stopSteering() {
+    if (!this.steeringTouch) return;
 
-      this.isMouseDown = false;
-    });
+    this.steeringTouch = undefined;
+    this.game.player.stopSteering();
+    this.game.keys = this.game.keys.filter((key) => key !== ' ');
+  }
+
+  // How many canvas pixels one pixel on the screen is
+  get canvasScale(): number {
+    const { width } = this.canvas.getBoundingClientRect();
+
+    return width > 0 ? this.canvas.width / width : 1;
   }
 
   // Add keyboard event listeners
   setKeyboardEventListeners() {
     window.addEventListener('keydown', (event) => {
-      if (event.key === 'p' && this.game.gameMode !== GameMode.PLAYING) {
-        // Resets game and changes game mode to PLAYING
-        this.game.initGame(true);
+      // Typing a name on the intro screen is not playing
+      if (event.target instanceof HTMLInputElement) return;
+
+      const key = normalizeKey(event.key);
+
+      if (key === 'p' || key === 'Escape') {
+        if (event.repeat) return;
+
+        if (
+          this.game.gameMode === GameMode.PLAYING ||
+          this.game.gameMode === GameMode.PAUSED
+        ) {
+          this.game.togglePause();
+        }
       } else if (
-        (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-        !this.game.keys.includes(event.key)
+        this.game.gameMode === GameMode.UPGRADE &&
+        /^[1-9]$/.test(key)
       ) {
-        this.game.keys.push(event.key);
-      } else if (event.key === ' ' && !this.game.keys.includes(event.key)) {
-        this.game.keys.push(event.key);
+        this.game.chooseUpgrade(Number(key) - 1);
+      } else if (key === 'b') {
+        if (!event.repeat) this.game.useBomb();
+      } else if (GAME_KEYS.has(key)) {
+        event.preventDefault(); // Don't scroll the page with space and arrow keys
+        if (!this.game.keys.includes(key)) this.game.keys.push(key);
       }
     });
 
     window.addEventListener('keyup', (event) => {
-      if (this.game.keys.includes(event.key)) {
-        this.game.keys.splice(this.game.keys.indexOf(event.key), 1);
+      const key = normalizeKey(event.key);
+
+      if (this.game.keys.includes(key)) {
+        this.game.keys.splice(this.game.keys.indexOf(key), 1);
       }
+    });
+
+    // Pause when the player leaves the window. The keyup events are not received then, so release all keys.
+    window.addEventListener('blur', () => {
+      this.stopSteering();
+      this.game.keys = [];
+      this.game.pause();
     });
   }
 
@@ -80,8 +208,13 @@ export class InputHandler implements IInputHandler {
     });
 
     // Set this.clicked to true when mouse button is pressed
-    this.canvas.addEventListener('mousedown', () => {
+    this.canvas.addEventListener('mousedown', (event) => {
       this.isMouseDown = true;
+
+      if (this.game.gameMode === GameMode.UPGRADE) {
+        const { x, y } = this.getMousePosition(event, this.canvas);
+        this.game.chooseUpgradeAt(x, y);
+      }
     });
     // Set this.clicked to false when mouse button is released
     this.canvas.addEventListener('mouseup', () => {
@@ -94,8 +227,8 @@ export class InputHandler implements IInputHandler {
     const scaleX = canvas.width / canvasRect.width;
     const scaleY = canvas.height / canvasRect.height;
 
-    const x = ((event.clientX || 0) - canvasRect.left) * scaleX;
-    const y = ((event.clientY || 0) - canvasRect.top) * scaleY;
+    const x = ((event.clientX ?? 0) - canvasRect.left) * scaleX;
+    const y = ((event.clientY ?? 0) - canvasRect.top) * scaleY;
 
     return { x, y };
   }
