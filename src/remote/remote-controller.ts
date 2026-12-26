@@ -152,6 +152,11 @@ export class RemoteController implements IRemoteController {
         break;
       }
 
+      case 'quit': {
+        if (game.gameMode === GameMode.GAMEOVER) game.gameMode = GameMode.IDLE;
+        break;
+      }
+
       case 'pause': {
         game.togglePause();
         break;

@@ -135,6 +135,7 @@ function render() {
     case 'gameover': {
       showMessage('Game over', `Score ${game.score}`, [
         { label: 'Play again', message: { type: 'start' } },
+        { label: 'Quit', message: { type: 'quit' } },
       ]);
       break;
     }

@@ -5,10 +5,8 @@ export const SCORES_PATH = '/api/scores';
 // Where a game gets its ticket when it starts
 export const GAMES_PATH = '/api/games';
 export const MAX_NAME_LENGTH = 10;
-// How many entries the list that is shown has
-export const LIST_LENGTH = 10;
-// How many scores are kept. The ones that are not shown give a new score its place.
-// A place after these means that the score did not get on the list.
+// How many scores are kept, and how long the list is. The high score screen shows the part of it
+// that it has room for. A place after these means that the score did not get on the list.
 export const KEPT_SCORES = 100;
 
 // Limits for what the Worker accepts. They only stop values that make no sense: the score is
@@ -53,10 +51,35 @@ export type ScoreResult = {
 };
 
 /**
- * True when a score is good enough for the list that is shown.
+ * True when a score is good enough for the list.
  */
 export function reachesList(score: number, top: ScoreEntry[]): boolean {
-  return score > 0 && (top.length < LIST_LENGTH || score > top.at(-1)!.score);
+  return score > 0 && (top.length < KEPT_SCORES || score > top.at(-1)!.score);
+}
+
+/**
+ * Chooses the rows of the list to show when there is not room for all of them: the best ones,
+ * and when the player's own row is further down, that row and the ones that follow it.
+ *
+ * @param count { number } - How many rows the list has
+ * @param room { number } - How many rows there is room for
+ * @param own { number } - The index of the player's row, or -1 when the player is not on the list
+ * @returns The indexes of the rows to show. Where they skip there is room for a row that marks the gap.
+ */
+export function chooseRows(count: number, room: number, own: number): number[] {
+  const range = (start: number, length: number) =>
+    Array.from({ length }, (_, index) => start + index);
+
+  // Too little room to split in two, or the player's row is among the best
+  if (room < 3 || own < room) return range(0, Math.min(count, room));
+
+  // One row goes to the mark between the two parts
+  const head = Math.floor((room - 1) / 2);
+  const tail = room - 1 - head;
+  // Near the end of the list the rows before the player's fill the room
+  const start = Math.min(own, count - tail);
+
+  return [...range(0, head), ...range(start, tail)];
 }
 
 /**

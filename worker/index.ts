@@ -4,7 +4,6 @@ import {
   GAMES_PATH,
   isScoreSkill,
   KEPT_SCORES,
-  LIST_LENGTH,
   parseSubmission,
   parseTicket,
   SCORES_PATH,
@@ -257,7 +256,7 @@ export class Leaderboard extends DurableObject<Env> {
   top(): ScoreEntry[] {
     const rows = this.ctx.storage.sql.exec<ScoreRow>(
       'SELECT name, score, skill, level, won, time FROM scores ORDER BY score DESC, id LIMIT ?',
-      LIST_LENGTH
+      KEPT_SCORES
     );
 
     return Array.from(rows, ({ won, ...row }) => ({

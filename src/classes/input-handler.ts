@@ -66,14 +66,8 @@ export class InputHandler implements IInputHandler {
           return;
         }
 
-        if (gameMode === GameMode.GAMEOVER) {
-          // Only a new touch starts a new game, not a finger next to the one that steered
-          if (event.touches.length === 1 && !this.game.isEnteringName) {
-            this.game.initGame(true);
-          }
-
-          return;
-        }
+        // The question about a new game has its own buttons
+        if (gameMode === GameMode.GAMEOVER) return;
 
         // A second finger on the screen sets off a bomb
         if (this.steeringTouch) {
@@ -137,7 +131,9 @@ export class InputHandler implements IInputHandler {
     return (
       this.game.gameMode === GameMode.IDLE ||
       (event.target instanceof Element &&
-        event.target.closest('button, #rotate-notice, #name-entry') !== null)
+        event.target.closest(
+          'button, #rotate-notice, #name-entry, #play-again'
+        ) !== null)
     );
   }
 
@@ -173,13 +169,6 @@ export class InputHandler implements IInputHandler {
           this.game.gameMode === GameMode.PAUSED
         ) {
           this.game.togglePause();
-        } else if (
-          key === 'p' &&
-          this.game.gameMode === GameMode.GAMEOVER &&
-          !this.game.isEnteringName
-        ) {
-          // Resets game and changes game mode to PLAYING
-          this.game.initGame(true);
         }
       } else if (
         this.game.gameMode === GameMode.UPGRADE &&

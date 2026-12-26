@@ -51,6 +51,12 @@ export type ISetupIntroScreen = {
   remote: IRemoteController;
 };
 
+// The intro screen that is on the page now
+export type IIntroScreen = {
+  // Moves its time forward, so that its pages take turns
+  update(delta: number): void;
+};
+
 export type IIntroMusic = {
   // Starts the music, or lets it start as soon as the browser allows sound
   play(): void;

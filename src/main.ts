@@ -2,13 +2,14 @@ import startScreenMusic from './audio/Raining Bits.mp3';
 import { Game } from './classes/game';
 import { IntroMusic } from './classes/intro-music';
 import { NameEntry } from './classes/name-entry';
+import { PlayAgain } from './classes/play-again';
 import { TouchControls } from './classes/touch-controls';
 import { introScreenHtml } from './html/intro';
 import { loadImages } from './lib/assets';
 import { loadAudioEnabled } from './lib/audio-setting';
 import { RemoteController } from './remote/remote-controller';
 import { setupIntroScreen } from './setup-intro-screen';
-import { GameMode } from './types';
+import { GameMode, type IIntroScreen } from './types';
 
 // A phone held sideways: a touch screen that is wider than it is high, and too low for a tablet
 const SIDEWAYS_PHONE =
@@ -43,6 +44,8 @@ window.addEventListener('load', () => {
   );
 
   const nameEntry = new NameEntry(game, document.querySelector('#name-entry')!);
+  const playAgain = new PlayAgain(game, document.querySelector('#play-again')!);
+  let introScreen: IIntroScreen | undefined;
 
   // The game does not fit on a phone held sideways, and a page can not stop the phone from turning.
   // So pause, and ask the player to turn it back.
@@ -89,6 +92,7 @@ window.addEventListener('load', () => {
     introMusic.update(delta);
     touchControls.update();
     nameEntry.update();
+    playAgain.update(delta);
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {
@@ -99,7 +103,7 @@ window.addEventListener('load', () => {
 
       // WHen returning to the intro screen from game play, we need to set up the intro screen again
       if (introPlaceholder.innerHTML === '') {
-        setupIntroScreen({
+        introScreen = setupIntroScreen({
           introPlaceholder,
           introMusic,
           introScreenHtml,
@@ -107,6 +111,8 @@ window.addEventListener('load', () => {
           remote,
         });
       }
+
+      introScreen?.update(delta);
     }
 
     // The game stands still while paused, but is still drawn
