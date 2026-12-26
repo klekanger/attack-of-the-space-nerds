@@ -22,6 +22,8 @@ export type LinkOptions = {
   code: string;
   onMessage: (message: unknown) => void;
   onStatus: (status: LinkStatus) => void;
+  // Called every time the room says that the other side is there, also when it already was
+  onPeer?: () => void;
 };
 
 type Signal =
@@ -161,6 +163,9 @@ export class Link {
 
     if (message.type === 'peer') {
       this.closePeer();
+      // Also when the other side was there already: a new device may have taken its place
+      if (message.connected) this.options.onPeer?.();
+
       this.setStatus(message.connected ? 'connected' : 'waiting');
 
       // The game is the one that asks for the direct connection

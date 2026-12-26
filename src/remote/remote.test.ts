@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { stickKeys } from '../controller/stick';
+import { introScreenHtml } from '../html/intro';
+import { setupIntroScreen } from '../setup-intro-screen';
 import { createTestGame, holdWaves } from '../test/create-game';
 import { GameMode } from '../types';
 import { parseControllerMessage, parseStatusMessage } from './protocol';
@@ -101,6 +103,51 @@ describe('Remote controller', () => {
     remote.handle({ type: 'keys', keys: ['ArrowLeft'], seq: 4 });
 
     expect(game.keys).toEqual([]);
+  });
+
+  it('listens to a new phone that takes the place of another', () => {
+    const { game, remote } = createRemote();
+
+    // The first phone has sent many messages, and holds a key down
+    remote.handle({ type: 'keys', keys: ['ArrowLeft'], seq: 300 });
+    remote.phoneConnected();
+    expect(game.keys).toEqual([]);
+
+    // The new phone counts from zero
+    remote.handle({ type: 'keys', keys: [' '], seq: 0 });
+    expect(game.keys).toEqual([' ']);
+  });
+
+  it('draws the QR code again when the intro screen is built again', () => {
+    const { game } = createRemote();
+    document.body.innerHTML = '<div id="intro"></div>';
+    const options = {
+      introPlaceholder: document.querySelector<HTMLElement>('#intro')!,
+      introMusic: {
+        play: vi.fn<() => void>(),
+        pause: vi.fn<() => void>(),
+        update: vi.fn<() => void>(),
+      },
+      introScreenHtml,
+      game,
+      // A connection that was opened before the first game
+      remote: {
+        status: 'waiting' as const,
+        url: 'https://example.com/controller#ABCDEF',
+        isOpen: true,
+        isConnected: false,
+        onStatus: undefined,
+        open: vi.fn<() => void>(),
+        update: vi.fn<() => void>(),
+      },
+    };
+
+    for (let build = 0; build < 2; build++) {
+      setupIntroScreen(options);
+      document.querySelector<HTMLButtonElement>('#btn-phone')!.click();
+
+      expect(document.querySelector('#phone-qr svg')).not.toBeNull();
+    }
   });
 
   it('pauses and continues the game', () => {
