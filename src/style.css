@@ -174,7 +174,7 @@ body {
   font-size: calc(16px + 1.2vw);
 }
 
-#btn-play {
+.btn-play {
   font-family: 'Press Start 2P', cursive;
   font-size: 20px;
   border-radius: 8px;
@@ -217,7 +217,6 @@ body {
   z-index: 10;
 }
 
-#btn-scores,
 #btn-phone {
   display: block;
   margin: 1.5rem auto 0;
@@ -233,11 +232,6 @@ body {
   cursor: pointer;
 }
 
-#btn-phone {
-  margin-top: 0.7rem;
-}
-
-#btn-scores:hover,
 #btn-phone:hover {
   color: #f2f59a;
 }
@@ -249,11 +243,12 @@ body {
 
 #btn-phone[hidden],
 .panel[hidden],
+.intro-page[hidden],
 #phone-qr[hidden] {
   display: none;
 }
 
-/* A box on top of the intro screen: the high score list, or the QR code that connects a phone */
+/* A box on top of the screen: the QR code that connects a phone, the name form, or the question after a game */
 .panel {
   position: absolute;
   top: 50%;
@@ -273,6 +268,13 @@ body {
   color: #f8f8f8;
   background-color: #0b0b1a;
   border: 4px solid #ffc93c;
+}
+
+/* Below the game over text on the canvas */
+#play-again {
+  top: 70%;
+  width: auto;
+  padding: 1.25rem 2rem;
 }
 
 .panel-title {
@@ -308,21 +310,64 @@ body {
   column-gap: 1rem;
 }
 
+/* The title page and the high score page of the intro screen take turns */
+.intro-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#scores-page {
+  align-items: center;
+  row-gap: 1.5rem;
+  padding: 1rem 0 2rem;
+  font-family: 'Press Start 2P', cursive;
+}
+
+.scores-title {
+  font-size: 20px;
+  color: #ffc93c;
+  text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
+  z-index: 10;
+
+  /* Below the row of enemies on the splash picture */
+  margin-top: 5dvh;
+}
+
+/* Takes the height that is left. The rows that there is no room for are left out. */
 #scores-list {
-  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  width: min(92%, 27rem);
   margin: 0;
-  padding: 0;
+  padding: 0.75rem;
   list-style: none;
+  font-size: 12px;
+  line-height: 1.6;
   text-align: left;
+  background-color: rgb(11 11 26 / 75%);
+  z-index: 10;
 }
 
 /* Place, name, score and difficulty in columns */
 #scores-list li {
   display: grid;
-  grid-template-columns: 2.5em 1fr auto 5em;
+  grid-template-columns: var(--rank-width, 4em) 1fr auto 6.5em;
   column-gap: 0.5em;
-  padding: 0.2em 0;
+  padding: 0.3em 0;
   color: #a3adc2;
+}
+
+#scores-list .rank {
+  text-align: right;
+}
+
+/* Marks the rows that are left out between the best and the player's own */
+#scores-list li.gap {
+  display: block;
+  text-align: center;
 }
 
 #scores-list li.own {
@@ -376,7 +421,7 @@ body {
   }
 }
 
-#btn-play:hover {
+.btn-play:hover {
   color: #75d47d;
   transform: scale(1.15);
   cursor: pointer;
@@ -462,5 +507,9 @@ body {
   #btn-play {
     font-size: 20px;
     margin-top: 30px;
+  }
+
+  #scores-list {
+    font-size: 10px;
   }
 }

@@ -4,6 +4,7 @@ import { advance, createTestGame, holdWaves } from '../test/create-game';
 import { GameMode } from '../types';
 import { loadPlayerName } from './global-scores';
 import {
+  chooseRows,
   cleanName,
   isTicket,
   parseEntries,
@@ -65,6 +66,28 @@ describe('What the high score list accepts', () => {
   });
 });
 
+describe('Choosing the rows to show', () => {
+  it('shows the whole list when there is room', () => {
+    expect(chooseRows(3, 10, -1)).toEqual([0, 1, 2]);
+    expect(chooseRows(3, 3, 2)).toEqual([0, 1, 2]);
+  });
+
+  it('shows the best when the player is among them, or not on the list', () => {
+    expect(chooseRows(50, 5, -1)).toEqual([0, 1, 2, 3, 4]);
+    expect(chooseRows(50, 5, 4)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('shows the best, then the player and the rows that follow', () => {
+    // Seven rows of room: three of the best, the mark, and three from the player's row
+    expect(chooseRows(50, 7, 20)).toEqual([0, 1, 2, 20, 21, 22]);
+    expect(chooseRows(50, 7, 7)).toEqual([0, 1, 2, 7, 8, 9]);
+  });
+
+  it('fills the room when the player is near the end of the list', () => {
+    expect(chooseRows(50, 7, 49)).toEqual([0, 1, 2, 47, 48, 49]);
+  });
+});
+
 describe('Asking for a name after a game', () => {
   const entry = { ...submission, time: 1 };
   const TICKET = '123e4567-e89b-42d3-a456-426614174000';
@@ -104,7 +127,7 @@ describe('Asking for a name after a game', () => {
   }
 
   it('says which scores reach the list', () => {
-    const full = Array.from({ length: 10 }, () => entry);
+    const full = Array.from({ length: 100 }, () => entry);
 
     expect(reachesList(1, [])).toBe(true);
     expect(reachesList(0, [])).toBe(false);
@@ -152,7 +175,7 @@ describe('Asking for a name after a game', () => {
   });
 
   it('does not ask when the score is too low for the list', async () => {
-    listWith(Array.from({ length: 10 }, () => entry));
+    listWith(Array.from({ length: 100 }, () => entry));
     const { game, form, nameEntry } = createNameEntry();
     game.score = 500;
     game.endGame(false);

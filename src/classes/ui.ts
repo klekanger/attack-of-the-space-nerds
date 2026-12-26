@@ -52,9 +52,7 @@ export class Ui implements IUi {
       this.drawCenterText(
         context,
         this.game.hasWon ? 'You win!' : 'Game Over',
-        `${this.game.hasWon ? 'The galaxy is safe. ' : ''}${
-          this.game.usesTouch ? 'Tap' : 'Press P'
-        } to play again`,
+        this.game.hasWon ? 'The galaxy is safe.' : '',
         this.game.isNewHighScore ? 'New high score!' : ''
       );
       this.drawGlobalRank(context);

@@ -2,10 +2,15 @@ import qrcode from 'qrcode-generator';
 import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
 import { saveAudioEnabled } from './lib/audio-setting';
 import { fetchScores, loadPlayerName } from './lib/global-scores';
+import { chooseRows, type ScoreEntry } from './lib/leaderboard';
 import { loadSkill, saveSkill } from './lib/skill-setting';
 import { SKILL_NAMES, SKILLS } from './lib/skills';
 import { isMobile } from './lib/util';
-import { type IRemoteController, type ISetupIntroScreen } from './types';
+import {
+  type IIntroScreen,
+  type IRemoteController,
+  type ISetupIntroScreen,
+} from './types';
 
 const PHONE_STATUS_TEXTS: Record<IRemoteController['status'], string> = {
   connecting: 'Connecting...',
@@ -65,69 +70,138 @@ function setupPhoneController(remote: IRemoteController) {
   });
 }
 
+// How long each page of the intro screen is shown, in milliseconds
+const TITLE_TIME = 12_000;
+const SCORES_TIME = 15_000;
+
+function createScoreRow(entry: ScoreEntry, index: number, isOwn: boolean) {
+  const row = document.createElement('li');
+  row.classList.toggle('own', isOwn);
+
+  const columns = {
+    rank: `${index + 1}.`,
+    name: entry.name,
+    score: String(entry.score),
+    skill: SKILLS[entry.skill].label,
+  };
+
+  for (const [className, text] of Object.entries(columns)) {
+    const column = document.createElement('span');
+    column.className = className;
+    column.textContent = text;
+    row.append(column);
+  }
+
+  return row;
+}
+
 /**
- * Sets up the button and the panel with the global high score list.
+ * Fills the high score list with as many rows as it has room for. The list must be visible,
+ * because the room is measured.
  */
-function setupHighScores() {
-  const scoresButton: HTMLButtonElement =
-    document.querySelector('#btn-scores')!;
-  const panel: HTMLElement = document.querySelector('#scores-panel')!;
-  const list: HTMLElement = document.querySelector('#scores-list')!;
-  const status: HTMLElement = document.querySelector('#scores-status')!;
-  const closeButton: HTMLButtonElement =
-    document.querySelector('#btn-scores-close')!;
+function showScoreRows(list: HTMLElement, scores: ScoreEntry[]) {
+  // The name the player used the last time they got on the list
+  const playerName = loadPlayerName();
+  const rows = scores.map((entry, index) =>
+    createScoreRow(entry, index, entry.name === playerName)
+  );
 
-  const showScores = async () => {
-    list.replaceChildren();
-    status.textContent = 'Loading...';
+  list.replaceChildren(rows[0]);
+  const row = rows[0].getBoundingClientRect();
+  const rowHeight = row.height;
+  // The list has the same padding below the rows as above them
+  const padding = row.top - list.getBoundingClientRect().top;
+  const height = list.clientHeight - 2 * padding;
+  const room = rowHeight > 0 ? Math.floor(height / rowHeight) : rows.length;
+  // The player's best score
+  const own = scores.findIndex((entry) => entry.name === playerName);
 
-    const scores = await fetchScores();
+  const shown: HTMLElement[] = [];
+  let previous = -1;
 
-    if (!scores) {
-      status.textContent = 'The list can not be reached right now';
-      return;
+  for (const index of chooseRows(rows.length, room, own)) {
+    if (index !== previous + 1) {
+      const gap = document.createElement('li');
+      gap.className = 'gap';
+      gap.textContent = '...';
+      shown.push(gap);
     }
 
-    // The name the player used the last time they got on the list
-    const playerName = loadPlayerName();
+    shown.push(rows[index]);
+    previous = index;
+  }
 
-    status.textContent = scores.length === 0 ? 'No scores yet' : '';
+  // The column with the places is as wide as the longest place that is shown, and its full stop
+  list.style.setProperty(
+    '--rank-width',
+    `${String(previous + 1).length + 1}em`
+  );
+  list.replaceChildren(...shown);
+}
 
-    list.replaceChildren(
-      ...scores.map((entry, index) => {
-        const row = document.createElement('li');
-        row.classList.toggle('own', entry.name === playerName);
+/**
+ * Sets up the two pages of the intro screen, which take turns: the title page, and the
+ * global high score list when there is one to show.
+ *
+ * @returns The function that moves the time forward, to be called on every frame
+ */
+function setupPages(): (delta: number) => void {
+  const container: HTMLElement = document.querySelector('#intro #container')!;
+  const titlePage: HTMLElement = document.querySelector('#title-page')!;
+  const scoresPage: HTMLElement = document.querySelector('#scores-page')!;
+  const list: HTMLElement = document.querySelector('#scores-list')!;
+  const phonePanel: HTMLElement = document.querySelector('#phone-panel')!;
 
-        const columns = {
-          rank: `${index + 1}.`,
-          name: entry.name,
-          score: String(entry.score),
-          skill: SKILLS[entry.skill].label,
-        };
+  // How long the page has been shown
+  let time = 0;
+  let isLoading = false;
 
-        for (const [className, text] of Object.entries(columns)) {
-          const column = document.createElement('span');
-          column.className = className;
-          column.textContent = text;
-          row.append(column);
-        }
-
-        return row;
-      })
-    );
+  const showTitle = () => {
+    time = 0;
+    scoresPage.hidden = true;
+    titlePage.hidden = false;
   };
 
-  const close = () => {
-    panel.hidden = true;
-    scoresButton.focus();
+  const showScores = async () => {
+    isLoading = true;
+    const scores = await fetchScores();
+    isLoading = false;
+    time = 0;
+
+    // Nothing to show, or the player did something on the title page while the list was fetched
+    if (!scores || scores.length === 0 || !phonePanel.hidden) return;
+
+    titlePage.hidden = true;
+    scoresPage.hidden = false;
+    showScoreRows(list, scores);
   };
 
-  scoresButton.addEventListener('click', () => {
-    panel.hidden = false;
-    void showScores();
-  });
+  // The title page stays while the player uses it, and comes back at a click or a key
+  const onInput = (event: Event) => {
+    if (scoresPage.hidden) {
+      time = 0;
+    } else if (!(
+      event.target instanceof Element && event.target.closest('button')
+    )) {
+      showTitle();
+    }
+  };
 
-  closeButton.addEventListener('click', close);
+  container.addEventListener('pointerdown', onInput);
+  container.addEventListener('keydown', onInput);
+
+  return (delta) => {
+    if (isLoading) return;
+
+    // The code for the phone is not taken away while it is scanned
+    time = phonePanel.hidden ? time + delta : 0;
+
+    if (scoresPage.hidden) {
+      if (time >= TITLE_TIME) void showScores();
+    } else if (time >= SCORES_TIME) {
+      showTitle();
+    }
+  };
 }
 
 /**
@@ -140,7 +214,7 @@ function setupHighScores() {
  * @param {Game} options.game - The game instance.
  * @param {IRemoteController} options.remote - The connection to a phone that is used as controller.
  *
- * @returns {void}
+ * @returns What the game loop calls on every frame while the intro screen is shown
  */
 export function setupIntroScreen({
   introPlaceholder,
@@ -148,7 +222,7 @@ export function setupIntroScreen({
   introScreenHtml,
   game,
   remote,
-}: ISetupIntroScreen): void {
+}: ISetupIntroScreen): IIntroScreen {
   introPlaceholder.innerHTML = introScreenHtml;
   const container: HTMLElement = document.querySelector('#container')!;
 
@@ -157,9 +231,16 @@ export function setupIntroScreen({
     container.style.height = `${game.canvas.clientHeight}px`;
   }
 
-  const playButton: HTMLButtonElement = document.querySelector('#btn-play')!;
+  const startGame = () => {
+    introPlaceholder.innerHTML = '';
+    game.initGame(true); // Starts a new game from the first level
+  };
 
-  playButton.textContent = isMobile() ? 'Tap to Play' : 'Click to Play';
+  // Both pages have a button that starts the game
+  for (const playButton of document.querySelectorAll('.btn-play')) {
+    playButton.textContent = isMobile() ? 'Tap to Play' : 'Click to Play';
+    playButton.addEventListener('click', startGame);
+  }
 
   // One button for each difficulty. The one that is chosen is remembered until the next visit.
   const skillButtons: HTMLElement = document.querySelector('#skill-buttons')!;
@@ -181,8 +262,8 @@ export function setupIntroScreen({
     skillButtons.append(button);
   }
 
-  setupHighScores();
   setupPhoneController(remote);
+  const update = setupPages();
 
   const audioToggleButton: HTMLButtonElement =
     document.querySelector('#speaker-symbol')!;
@@ -203,8 +284,5 @@ export function setupIntroScreen({
     }
   });
 
-  playButton.addEventListener('click', () => {
-    introPlaceholder.innerHTML = '';
-    game.initGame(true); // Starts a new game from the first level
-  });
+  return { update };
 }

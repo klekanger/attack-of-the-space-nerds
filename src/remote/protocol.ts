@@ -16,6 +16,8 @@ export type ControllerMessage =
   // All the keys that are held down. `seq` counts up, so that an old message that arrives late is ignored.
   | { type: 'keys'; keys: ControllerKey[]; seq: number }
   | { type: 'start' }
+  // Back to the title screen when a game is over
+  | { type: 'quit' }
   | { type: 'pause' }
   | { type: 'bomb' }
   | { type: 'upgrade'; index: number };
@@ -78,6 +80,7 @@ export function parseControllerMessage(
     }
 
     case 'start':
+    case 'quit':
     case 'pause':
     case 'bomb': {
       return { type: value.type };

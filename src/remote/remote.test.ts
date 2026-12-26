@@ -186,6 +186,17 @@ describe('Remote controller', () => {
     expect(game.score).toBe(0);
   });
 
+  it('returns to the title screen when the game is over', () => {
+    const { game, remote } = createRemote();
+
+    remote.handle({ type: 'quit' });
+    expect(game.gameMode).toBe(GameMode.PLAYING);
+
+    game.endGame(false);
+    remote.handle({ type: 'quit' });
+    expect(game.gameMode).toBe(GameMode.IDLE);
+  });
+
   it('chooses an upgrade', () => {
     const { game, remote } = createRemote();
     game.upgradeChoices = ['rapidFire', 'twinShot'];
