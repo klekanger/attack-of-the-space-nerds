@@ -106,10 +106,6 @@ The phone and the computer find each other through a small Cloudflare Worker (`w
 
 To try it with a real phone during development, run `pnpm run dev:phone` and open the game with the "Network" address that Vite prints. The phone must be on the same network as the computer.
 
-## Known problems
-
-Resizing the browser window during game play messes things up.
-
 ## Credits
 
 All graphics in version 2 are pixel art, drawn by the Lua scripts in `art/` and run through [Aseprite](https://www.aseprite.org/).

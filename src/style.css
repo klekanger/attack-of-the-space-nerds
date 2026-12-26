@@ -16,26 +16,45 @@ body {
   overflow: hidden;
 }
 
+/* Fills the window, with the stage in the middle */
 #container {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  place-items: center;
   height: 100vh;
   height: 100dvh;
-  margin: auto;
-  position: relative;
   overflow: hidden;
 }
 
-#canvas1 {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: black;
+/*
+ * The box that the game is shown in: the canvas, and the HTML that lies on top of it.
+ * It follows the size of the window, and what is inside takes its sizes from it
+ * (the cqw unit is one hundredth of its width), so nothing needs to be measured in code.
+ */
+#stage {
+  position: relative;
 
   /* As large as the window has room for, in height or in width (a phone held upright) */
-  height: min(100%, var(--canvas-height), 100vw * 5 / 3);
+  height: min(100vh, var(--canvas-height), 100vw * 5 / 3);
+  height: min(100dvh, var(--canvas-height), 100vw * 5 / 3);
   aspect-ratio: 3 / 5;
+  container-type: size;
+  overflow: hidden;
+}
+
+/*
+ * The unit that the HTML on the stage is sized with. It is one pixel on a stage that is between 360px
+ * and 540px wide (a phone, or a small window). On a wider stage it grows with it, so that a large screen
+ * gets large text, and on a narrower one it shrinks, so that everything still fits.
+ */
+#stage > * {
+  --u: clamp(min(1px, 0.278cqw), 0.185cqw, 1.8px);
+}
+
+#canvas1 {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: black;
   opacity: 0.8;
   touch-action: none;
 }
@@ -146,7 +165,20 @@ body {
 }
 
 #intro {
-  max-height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+#intro:empty {
+  display: none;
+}
+
+#intro-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 }
 
 .title {
@@ -160,42 +192,43 @@ body {
   color: rgb(251 235 78 / 100%);
   z-index: 10;
   margin: auto;
-  padding-bottom: 3rem;
-  padding-top: 2rem;
+  padding-bottom: 4em;
+  padding-top: 2.7em;
 
   /* cycle through colors */
   animation: color-change 10s infinite;
 }
 
 .title-text {
-  padding: 1rem;
+  padding: calc(16 * var(--u));
   /* A hard shadow keeps the text readable on the space background */
   text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
-  font-size: calc(16px + 1.2vw);
+  white-space: nowrap;
+  font-size: 6.2cqw;
 }
 
 .btn-play {
   font-family: 'Press Start 2P', cursive;
-  font-size: 20px;
+  font-size: calc(20 * var(--u));
   border-radius: 8px;
   background-color: rgb(26 44 42 / 90%);
   color: #eff70b;
   border: 2px solid #f2f59a;
   z-index: 10;
   transition: 0.3s;
-  padding: 1rem;
+  padding: calc(16 * var(--u));
 }
 
 .btn-skill {
   font-family: 'Press Start 2P', cursive;
-  font-size: 14px;
+  font-size: calc(14 * var(--u));
   border-radius: 8px;
   background-color: rgb(26 44 42 / 90%);
   color: #a3adc2;
   border: 2px solid #6b7590;
   z-index: 10;
   transition: 0.3s;
-  padding: 0.7rem;
+  padding: calc(11.2 * var(--u));
   cursor: pointer;
 }
 
@@ -212,23 +245,23 @@ body {
 #skill-buttons {
   display: flex;
   justify-content: center;
-  column-gap: 0.7rem;
-  margin-bottom: 1.5rem;
+  column-gap: calc(11.2 * var(--u));
+  margin-bottom: calc(24 * var(--u));
   z-index: 10;
 }
 
 #btn-phone {
   display: block;
-  margin: 1.5rem auto 0;
+  margin: calc(24 * var(--u)) auto 0;
   font-family: 'Press Start 2P', cursive;
-  font-size: 12px;
+  font-size: calc(12 * var(--u));
   border-radius: 8px;
   background-color: rgb(26 44 42 / 90%);
   color: #a3adc2;
   border: 2px solid #6b7590;
   z-index: 10;
   transition: 0.3s;
-  padding: 0.7rem;
+  padding: calc(11.2 * var(--u));
   cursor: pointer;
 }
 
@@ -258,11 +291,11 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  row-gap: 1rem;
-  width: min(90%, 22rem);
-  padding: 1.25rem;
+  row-gap: calc(16 * var(--u));
+  width: min(90%, calc(352 * var(--u)));
+  padding: calc(20 * var(--u));
   font-family: 'Press Start 2P', cursive;
-  font-size: 10px;
+  font-size: calc(10 * var(--u));
   line-height: 1.6;
   text-align: center;
   color: #f8f8f8;
@@ -273,12 +306,12 @@ body {
 /* Below the game over text on the canvas */
 #play-again {
   top: 70%;
-  width: auto;
-  padding: 1.25rem 2rem;
+  width: max-content;
+  padding: calc(20 * var(--u)) calc(32 * var(--u));
 }
 
 .panel-title {
-  font-size: 14px;
+  font-size: calc(14 * var(--u));
   color: #ffc93c;
 }
 
@@ -296,18 +329,18 @@ body {
 
 .btn-panel-close {
   font-family: 'Press Start 2P', cursive;
-  font-size: 12px;
+  font-size: calc(12 * var(--u));
   color: #eff70b;
   background-color: rgb(26 44 42 / 90%);
   border: 2px solid #f2f59a;
   border-radius: 8px;
-  padding: 0.7rem;
+  padding: calc(11.2 * var(--u));
   cursor: pointer;
 }
 
 .panel-buttons {
   display: flex;
-  column-gap: 1rem;
+  column-gap: calc(16 * var(--u));
 }
 
 /* The title page and the high score page of the intro screen take turns */
@@ -320,19 +353,19 @@ body {
 
 #scores-page {
   align-items: center;
-  row-gap: 1.5rem;
-  padding: 1rem 0 2rem;
+  row-gap: calc(24 * var(--u));
+  padding: calc(16 * var(--u)) 0 calc(32 * var(--u));
   font-family: 'Press Start 2P', cursive;
 }
 
 .scores-title {
-  font-size: 20px;
+  font-size: calc(20 * var(--u));
   color: #ffc93c;
   text-shadow: 0.12em 0.12em 0 rgb(11 11 26);
   z-index: 10;
 
   /* Below the row of enemies on the splash picture */
-  margin-top: 5dvh;
+  margin-top: 8cqw;
 }
 
 /* Takes the height that is left. The rows that there is no room for are left out. */
@@ -340,11 +373,11 @@ body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  width: min(92%, 27rem);
+  width: min(92%, calc(432 * var(--u)));
   margin: 0;
-  padding: 0.75rem;
+  padding: calc(12 * var(--u));
   list-style: none;
-  font-size: 12px;
+  font-size: calc(12 * var(--u));
   line-height: 1.6;
   text-align: left;
   background-color: rgb(11 11 26 / 75%);
@@ -386,11 +419,11 @@ body {
 #player-name {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.7rem;
+  padding: calc(11.2 * var(--u));
   font-family: 'Press Start 2P', cursive;
 
   /* Smaller text than 16px makes a phone zoom in on the field */
-  font-size: 16px;
+  font-size: max(16px, calc(16 * var(--u)));
   text-align: center;
   text-transform: uppercase;
   color: #ffc93c;
@@ -402,9 +435,9 @@ body {
 .btn-audio-container {
   display: flex;
   justify-content: space-evenly;
-  margin-left: 1rem;
-  margin-right: 1rem;
-  column-gap: 1rem;
+  margin-left: calc(16 * var(--u));
+  margin-right: calc(16 * var(--u));
+  column-gap: calc(16 * var(--u));
 }
 
 .flyin {
@@ -434,7 +467,7 @@ body {
   opacity: 0.7;
   z-index: 10;
   margin: auto;
-  font-size: 10px;
+  font-size: calc(10 * var(--u));
   margin-bottom: 10px;
   padding-bottom: 15px;
   text-decoration: none;
@@ -443,14 +476,14 @@ body {
 .credit-text-large,
 .credit-text-large > a {
   font-family: 'Press Start 2P', cursive;
-  font-size: 15px;
+  font-size: calc(15 * var(--u));
   color: #f8f8f8;
   opacity: 0.7;
   z-index: 10;
   margin: auto;
   margin-bottom: 10px;
   text-decoration: none;
-  padding: 1rem;
+  padding: calc(16 * var(--u));
   text-shadow: 2px 2px 0 rgb(11 11 26);
 }
 
@@ -467,9 +500,9 @@ body {
 #speaker-symbol {
   display: flex;
   flex-direction: row-reverse;
-  margin-right: 1rem;
-  margin-top: 1rem;
-  font-size: 40px;
+  margin-right: calc(16 * var(--u));
+  margin-top: calc(16 * var(--u));
+  font-size: calc(40 * var(--u));
   z-index: 11;
   background-color: transparent;
   border: none;
@@ -482,34 +515,28 @@ body {
   color: #e0aa67;
 }
 
-@media (width <= 480px) {
+/* A narrow stage: a phone held upright, or a small window */
+@container (width <= 480px) {
   .title {
     padding-bottom: 0;
     width: 100%;
   }
 
-  .title-text {
-    padding: 1rem;
-    font-size: calc(15px + 2vw);
-  }
-
   #speaker-symbol {
-    right: 20px;
-    left: auto;
     transform: scale(0.7);
   }
 
   .credit-text-large,
   .credit-text-large > a {
-    font-size: 10px;
+    font-size: calc(10 * var(--u));
   }
 
   #btn-play {
-    font-size: 20px;
-    margin-top: 30px;
+    margin-top: calc(30 * var(--u));
   }
 
+  /* Ten letters of name, the score and the difficulty must fit on one row */
   #scores-list {
-    font-size: 10px;
+    font-size: 2.9cqw;
   }
 }
