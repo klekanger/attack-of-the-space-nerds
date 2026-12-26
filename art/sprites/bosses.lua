@@ -1,5 +1,12 @@
 -- The three bosses. They are big versions of the ordinary nerds, with more detail.
 
+-- A boss has no holes: where the picture closes in an empty area, it is
+-- filled with the darkest color, so that the background does not show through
+local function saveSolid(name, frames, frameDuration)
+  for _, frame in ipairs(frames) do frame:fillHoles('0') end
+  P.save(name, frames, frameDuration)
+end
+
 --------------------------------------------------------------------------------
 -- Mega Geek: the king of the geeks, with a crown, braces and taped glasses
 --------------------------------------------------------------------------------
@@ -85,7 +92,7 @@ local function megaGeek(look, antenna, blink)
   return c
 end
 
-P.save('mega-geek', {
+saveSolid('mega-geek', {
   megaGeek(0, 0), megaGeek(0, 1), megaGeek(-1, 1), megaGeek(-1, 0),
   megaGeek(0, 0), megaGeek(0, 0, true), megaGeek(1, 1), megaGeek(1, 0),
 }, 0.15)
@@ -144,7 +151,7 @@ local function lordBigEars(flap, look)
   return c
 end
 
-P.save('lord-big-ears', {
+saveSolid('lord-big-ears', {
   lordBigEars(0, 0), lordBigEars(1, 0), lordBigEars(2, -1), lordBigEars(1, -1),
   lordBigEars(0, 0), lordBigEars(1, 0), lordBigEars(2, 1), lordBigEars(1, 1),
 }, 0.12)
@@ -217,7 +224,7 @@ local function captainCool(glint)
   return c
 end
 
-P.save('captain-cool', {
+saveSolid('captain-cool', {
   captainCool(-1), captainCool(-1), captainCool(-1), captainCool(-1), captainCool(-1),
   captainCool(0), captainCool(1), captainCool(2), captainCool(3),
 }, 0.12)
@@ -274,7 +281,7 @@ local function sysadmin(scroll, blink)
   return c
 end
 
-P.save('sysadmin', {
+saveSolid('sysadmin', {
   sysadmin(0), sysadmin(1), sysadmin(2), sysadmin(3), sysadmin(4), sysadmin(5),
   sysadmin(6), sysadmin(6, true),
 }, 0.12)
@@ -338,6 +345,6 @@ local function professorParadox(turn)
   return c
 end
 
-P.save('professor-paradox', {
+saveSolid('professor-paradox', {
   professorParadox(0), professorParadox(1), professorParadox(2), professorParadox(3),
 }, 0.1)

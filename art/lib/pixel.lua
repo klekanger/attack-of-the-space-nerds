@@ -302,6 +302,30 @@ function Canvas:recolored(pairs_)
   return copy
 end
 
+-- Fills the empty areas that are closed in by the picture, so that the
+-- background does not show through it. What is empty around it stays empty.
+function Canvas:fillHoles(ch)
+  local ink = index(ch)
+  local outside, queue = {}, {}
+  local function visit(x, y)
+    if x < 0 or y < 0 or x >= self.width or y >= self.height then return end
+    local i = y * self.width + x + 1
+    if self.pixels[i] ~= 0 or outside[i] then return end
+    outside[i] = true
+    table.insert(queue, { x, y })
+  end
+  for x = 0, self.width - 1 do visit(x, 0); visit(x, self.height - 1) end
+  for y = 0, self.height - 1 do visit(0, y); visit(self.width - 1, y) end
+  while #queue > 0 do
+    local x, y = table.unpack(table.remove(queue))
+    visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1)
+  end
+  for i = 1, #self.pixels do
+    if self.pixels[i] == 0 and not outside[i] then self.pixels[i] = ink end
+  end
+  return self
+end
+
 -- Draws a one pixel line around everything on the canvas
 function Canvas:outline(ch, corners)
   local ink = index(ch)
@@ -379,10 +403,29 @@ function P.save(name, frames, frameDuration)
   print(string.format('%-18s %3d x %-3d  %d frame(s)', name, width, height, #frames))
 end
 
+-- Copies a finished PNG file to the game as it is, for pictures that are not
+-- drawn by these scripts. It has one frame, and can not be used with P.frame
+-- or in a preview.
+function P.copy(name, path)
+  local image = Image { fromFile = path }
+  if not image then error(name .. ': can not read ' .. path) end
+  local source = assert(io.open(path, 'rb'))
+  local bytes = source:read('a')
+  source:close()
+  local target = assert(io.open(app.fs.joinPath(P.root, 'src', 'artwork', 'pixel', name .. '.png'), 'wb'))
+  target:write(bytes)
+  target:close()
+
+  table.insert(P.saved, {
+    name = name, frames = 1, width = image.width, height = image.height, duration = 0.1,
+  })
+  print(string.format('%-18s %3d x %-3d  copied', name, image.width, image.height))
+end
+
 -- One frame of something that is already saved, to use in another picture
 function P.frame(name, number)
   for _, saved in ipairs(P.saved) do
-    if saved.name == name then
+    if saved.name == name and saved.sheet then
       local frame = P.canvas(saved.width, saved.height)
       local left = ((number or 1) - 1) * saved.width
       for y = 0, saved.height - 1 do
@@ -402,7 +445,7 @@ function P.preview(path, names, scale)
   for _, name in ipairs(names) do wanted[name] = true end
   local sheets, width, height = {}, 0, 2
   for _, saved in ipairs(P.saved) do
-    if #names == 0 or wanted[saved.name] then
+    if saved.sheet and (#names == 0 or wanted[saved.name]) then
       table.insert(sheets, saved.sheet)
       width = math.max(width, saved.sheet.width + 4)
       height = height + saved.sheet.height + 2

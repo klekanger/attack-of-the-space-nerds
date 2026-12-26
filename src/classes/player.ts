@@ -1,4 +1,4 @@
-import { PIXEL_SCALE, WEAPON_DURATION } from '../constants';
+import { HUD_BAR_HEIGHT, PIXEL_SCALE, WEAPON_DURATION } from '../constants';
 import { drawSprite, sprites } from '../lib/assets';
 import {
   OVERCLOCK_BONUS,
@@ -18,7 +18,8 @@ const DECELERATION = 0.003;
 // The player can move in the lower part of the screen
 const TOP_LIMIT = 0.5;
 const EDGE_MARGIN = 5;
-const BOTTOM_MARGIN = 10;
+// Room for the engine flame between the ship and the bar at the bottom of the screen
+const BOTTOM_MARGIN = 12 * PIXEL_SCALE;
 // How much faster than with the keys the ship moves to where a finger has dragged it
 const DRAG_SPEED = 3;
 // The ship leans into the turn when it is further than this from where it is dragged to
@@ -93,7 +94,7 @@ export class Player implements IPlayer {
    */
   reset() {
     this.x = this.game.width / 2 - this.width / 2;
-    this.y = this.game.height - this.height - BOTTOM_MARGIN;
+    this.y = this.limits.maxY;
     this.speedX = 0;
     this.speedY = 0;
     this.dragTarget = undefined;
@@ -267,7 +268,8 @@ export class Player implements IPlayer {
       minX: EDGE_MARGIN,
       maxX: this.game.width - this.width - EDGE_MARGIN,
       minY: this.game.height * TOP_LIMIT,
-      maxY: this.game.height - this.height - BOTTOM_MARGIN,
+      // The bar at the bottom of the screen must not cover the ship
+      maxY: this.game.height - HUD_BAR_HEIGHT - this.height - BOTTOM_MARGIN,
     };
   }
 

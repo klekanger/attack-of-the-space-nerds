@@ -92,6 +92,8 @@ export type IBanner = {
   remaining: number;
   // A warning is red and blinks
   isWarning?: boolean;
+  // The boss that a warning is about. The warning then fills the screen.
+  boss?: IBoss;
 };
 
 // The part of the level runner that the rest of the game uses
@@ -115,32 +117,7 @@ export type ILayer = {
 };
 
 export type ISplashScreen = {
-  context: CanvasRenderingContext2D | undefined;
-  width: number;
-  height: number;
-  backgroundColor: string;
-  textColor1: string;
-  textColor2: string;
-  textColor3: string;
-  textPressToPlay: string;
-  pressToPlayTextLength: number;
-  pressToPlayTextHeight: number;
-  textBoundingBox: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-  font: string;
-  highlightText: boolean;
-  mouseX: number;
-  mouseY: number;
-  isMouseDown: boolean;
-  isHoveringPressToPlay: boolean;
-
-  update(delta: number): void;
   draw(context: CanvasRenderingContext2D): void;
-  hasPressInsideTextBoundingBox(): boolean;
 };
 
 export type IPlayer = {
@@ -276,6 +253,7 @@ export type IGame = {
   // The place the last game got on the global high score list, and whether the player is typing a name for it
   globalRank: number | undefined;
   isEnteringName: boolean;
+  metBosses: Set<number>;
   readonly gameCount: number;
   readonly gameSpeed: number;
   score: number;
@@ -358,6 +336,8 @@ export type IEnemy = {
 
 export type IBoss = IEnemy & {
   name: string;
+  // What the boss says on the warning before it arrives
+  taunt?: string;
   maxLives: number;
   // 1, 2 or 3. A boss gets new attacks in each phase.
   phase: number;

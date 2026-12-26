@@ -299,6 +299,20 @@ describe('bosses', () => {
     expect(game.boss).toBeInstanceOf(MegaGeek);
   });
 
+  it('is met when its warning is shown, until a new game starts', () => {
+    const game = createTestGame(TEST_WORLDS);
+    game.startLevel(2);
+    game.levelRunner.skipWaves();
+    expect(game.metBosses.size).toBe(0);
+
+    game.update(1);
+    expect(game.metBosses.has(1)).toBe(true);
+    expect(game.banner?.boss?.name).toBe('Mega Geek');
+
+    game.initGame(true);
+    expect(game.metBosses.size).toBe(0);
+  });
+
   it('can not be damaged while it flies in', () => {
     const game = createTestGame(TEST_WORLDS);
     game.startLevel(2);

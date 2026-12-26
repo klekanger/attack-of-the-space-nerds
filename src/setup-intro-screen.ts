@@ -1,11 +1,11 @@
 import qrcode from 'qrcode-generator';
-import { SPEAKER_OFF, SPEAKER_ON } from './html/speaker-symbols';
+import { spriteUrl } from './lib/assets';
 import { saveAudioEnabled } from './lib/audio-setting';
 import { fetchScores, loadPlayerName } from './lib/global-scores';
 import { chooseRows, type ScoreEntry } from './lib/leaderboard';
 import { loadSkill, saveSkill } from './lib/skill-setting';
 import { SKILL_NAMES, SKILLS } from './lib/skills';
-import { isMobile } from './lib/util';
+import { isMobile, padScore } from './lib/util';
 import {
   type IIntroScreen,
   type IRemoteController,
@@ -92,6 +92,11 @@ function createScoreRow(entry: ScoreEntry, index: number, isOwn: boolean) {
     row.append(column);
   }
 
+  // There is room for one letter of the difficulty
+  const skill = row.querySelector('.skill')!;
+  skill.setAttribute('aria-label', columns.skill);
+  skill.textContent = columns.skill.slice(0, 1);
+
   return row;
 }
 
@@ -143,9 +148,13 @@ function showScoreRows(list: HTMLElement, scores: ScoreEntry[]) {
  * Sets up the two pages of the intro screen, which take turns: the title page, and the
  * global high score list when there is one to show.
  *
- * @returns The function that moves the time forward, to be called on every frame
+ * @returns `update`, which moves the time forward and is called on every frame, and `showScores`,
+ * which changes to the high score list now and answers whether there was one to show
  */
-function setupPages(): (delta: number) => void {
+function setupPages(): {
+  update: (delta: number) => void;
+  showScores: () => Promise<boolean>;
+} {
   const container: HTMLElement = document.querySelector('#intro-screen')!;
   const titlePage: HTMLElement = document.querySelector('#title-page')!;
   const scoresPage: HTMLElement = document.querySelector('#scores-page')!;
@@ -170,12 +179,14 @@ function setupPages(): (delta: number) => void {
     time = 0;
 
     // Nothing to show, or the player did something on the title page while the list was fetched
-    if (!scores || scores.length === 0 || !phonePanel.hidden) return;
+    if (!scores || scores.length === 0 || !phonePanel.hidden) return false;
 
     titlePage.hidden = true;
     scoresPage.hidden = false;
     shownScores = scores;
     showScoreRows(list, scores);
+
+    return true;
   };
 
   // A window that changes size has room for more or fewer rows
@@ -199,7 +210,7 @@ function setupPages(): (delta: number) => void {
   container.addEventListener('pointerdown', onInput);
   container.addEventListener('keydown', onInput);
 
-  return (delta) => {
+  const update = (delta: number) => {
     if (isLoading) return;
 
     // The code for the phone is not taken away while it is scanned
@@ -211,6 +222,104 @@ function setupPages(): (delta: number) => void {
       showTitle();
     }
   };
+
+  return { update, showScores };
+}
+
+// How long the menu says that there are no high scores, in milliseconds
+const NO_SCORES_TIME = 2000;
+
+/**
+ * Sets up the menu of the title page. One item is selected, and the small ship points at it:
+ * the one the mouse is over, the one that has focus, or the one the arrow keys have moved to.
+ * Enter and Space choose it, and the left and right arrows change the difficulty.
+ *
+ * @param skillButton { HTMLButtonElement } - The item that shows the difficulty
+ * @param changeSkill { (step: number) => void } - Changes to the next or the previous difficulty
+ */
+function setupMenu(
+  skillButton: HTMLButtonElement,
+  changeSkill: (step: number) => void
+) {
+  const titlePage: HTMLElement = document.querySelector('#title-page')!;
+  const phonePanel: HTMLElement = document.querySelector('#phone-panel')!;
+  const menu: HTMLElement = document.querySelector('#menu')!;
+  const items = () =>
+    [...menu.querySelectorAll<HTMLButtonElement>('.menu-item')].filter(
+      (item) => !item.hidden
+    );
+  let selected = items()[0];
+
+  const select = (item: HTMLButtonElement) => {
+    selected = item;
+
+    for (const other of items()) {
+      other.classList.toggle('selected', other === item);
+    }
+  };
+
+  select(selected);
+  menu.style.setProperty('--cursor', `url("${spriteUrl('life')}")`);
+
+  for (const item of items()) {
+    item.addEventListener('pointerenter', () => {
+      select(item);
+    });
+    item.addEventListener('focus', () => {
+      select(item);
+    });
+  }
+
+  // The keys work without a click on the page first, so they are listened for on the window.
+  // The intro screen is built again after every game, and the listener is removed with the old one.
+  const listener = new AbortController();
+
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!menu.isConnected) {
+        listener.abort();
+        return;
+      }
+
+      if (
+        titlePage.hidden ||
+        !phonePanel.hidden ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      ) {
+        return;
+      }
+
+      const all = items();
+      const index = all.indexOf(selected);
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        const next = all[(index + step + all.length) % all.length];
+        event.preventDefault();
+        select(next);
+        // The focus follows, so that there is one place on the page that the keys work on
+        if (document.activeElement instanceof HTMLElement) next.focus();
+      } else if (
+        selected === skillButton &&
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+      ) {
+        event.preventDefault();
+        changeSkill(event.key === 'ArrowRight' ? 1 : -1);
+      } else if (
+        (event.key === 'Enter' || event.key === ' ') &&
+        !event.repeat &&
+        // A button or a link that has focus is chosen by the browser itself
+        !(event.target instanceof Element && event.target.closest('button, a'))
+      ) {
+        event.preventDefault();
+        selected.click();
+      }
+    },
+    { signal: listener.signal }
+  );
 }
 
 /**
@@ -240,36 +349,74 @@ export function setupIntroScreen({
 
   // Both pages have a button that starts the game
   for (const playButton of document.querySelectorAll('.btn-play')) {
-    playButton.textContent = isMobile() ? 'Tap to Play' : 'Click to Play';
     playButton.addEventListener('click', startGame);
   }
 
-  // One button for each difficulty. The one that is chosen is remembered until the next visit.
-  const skillButtons: HTMLElement = document.querySelector('#skill-buttons')!;
-  game.skill = loadSkill();
-
-  for (const name of SKILL_NAMES) {
-    const button = document.createElement('button');
-    button.className = 'btn-skill';
-    button.textContent = SKILLS[name].label;
-    button.setAttribute('aria-pressed', String(name === game.skill));
-    button.addEventListener('click', () => {
-      game.skill = name;
-      saveSkill(name);
-
-      for (const other of skillButtons.children) {
-        other.setAttribute('aria-pressed', String(other === button));
-      }
-    });
-    skillButtons.append(button);
+  for (const [id, sprite] of [
+    ['#title-bosses', 'titleBosses'],
+    ['#title-logo', 'logoSpaceNerds'],
+  ] as const) {
+    document.querySelector<HTMLImageElement>(id)!.src = spriteUrl(sprite);
   }
 
+  document.querySelector('#title-high-score-value')!.textContent = padScore(
+    game.highScore
+  );
+
+  // The difficulty changes in place. The one that is chosen is remembered until the next visit.
+  const skillButton: HTMLButtonElement = document.querySelector('#btn-skill')!;
+  const skillValue: HTMLElement = document.querySelector('#skill-value')!;
+  game.skill = loadSkill();
+
+  const changeSkill = (step: number) => {
+    const index = SKILL_NAMES.indexOf(game.skill) + step;
+    game.skill = SKILL_NAMES[(index + SKILL_NAMES.length) % SKILL_NAMES.length];
+    if (step !== 0) saveSkill(game.skill);
+    skillValue.textContent = `< ${SKILLS[game.skill].label} >`;
+  };
+
+  changeSkill(0);
+  skillButton.addEventListener('click', () => {
+    changeSkill(1);
+  });
+
   setupPhoneController(remote);
-  const update = setupPages();
+  const pages = setupPages();
+
+  // Tells the player when there is no high score list to change to
+  const scoresButton: HTMLButtonElement =
+    document.querySelector('#btn-scores')!;
+  let noScoresTime = 0;
+
+  scoresButton.addEventListener('click', () => {
+    void pages.showScores().then((isShown) => {
+      if (isShown) return;
+
+      scoresButton.textContent = 'No scores yet';
+      noScoresTime = NO_SCORES_TIME;
+    });
+  });
+
+  const update = (delta: number) => {
+    pages.update(delta);
+
+    if (noScoresTime > 0) {
+      noScoresTime -= delta;
+      if (noScoresTime <= 0) scoresButton.textContent = 'High scores';
+    }
+  };
+
+  setupMenu(skillButton, changeSkill);
 
   const audioToggleButton: HTMLButtonElement =
     document.querySelector('#speaker-symbol')!;
-  audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
+  const showAudio = () => {
+    audioToggleButton.textContent = game.audioEnabled
+      ? 'Sound on'
+      : 'Sound off';
+  };
+
+  showAudio();
 
   if (game.audioEnabled) introMusic.play();
 
@@ -277,7 +424,7 @@ export function setupIntroScreen({
   audioToggleButton.addEventListener('click', () => {
     game.audioEnabled = !game.audioEnabled;
     saveAudioEnabled(game.audioEnabled);
-    audioToggleButton.innerHTML = game.audioEnabled ? SPEAKER_ON : SPEAKER_OFF;
+    showAudio();
 
     if (game.audioEnabled) {
       introMusic.play();

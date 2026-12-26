@@ -321,10 +321,87 @@
     "frames": 1,
     "frameDuration": 100
   },
-  "splash": {
-    "file": "splash.png",
+  "titleBackground": {
+    "file": "title-background.png",
     "width": 240,
     "height": 400,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "titleBosses": {
+    "file": "title-bosses.png",
+    "width": 240,
+    "height": 130,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "logoSpaceNerds": {
+    "file": "logo-space-nerds.png",
+    "width": 216,
+    "height": 124,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "bossWarningBackground": {
+    "file": "boss-warning-background.png",
+    "width": 240,
+    "height": 400,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "bossWarningRays": {
+    "file": "boss-warning-rays.png",
+    "width": 208,
+    "height": 140,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "bossWarningTape": {
+    "file": "boss-warning-tape.png",
+    "width": 32,
+    "height": 12,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "letteringWarning": {
+    "file": "lettering-warning.png",
+    "width": 215,
+    "height": 42,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "upgradeBackground": {
+    "file": "upgrade-background.png",
+    "width": 240,
+    "height": 400,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "gameOverBackground": {
+    "file": "game-over-background.png",
+    "width": 240,
+    "height": 400,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "letteringGameOver": {
+    "file": "lettering-game-over.png",
+    "width": 200,
+    "height": 104,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "desktopSideLeft": {
+    "file": "desktop-side-left.png",
+    "width": 240,
+    "height": 440,
+    "frames": 1,
+    "frameDuration": 100
+  },
+  "desktopSideRight": {
+    "file": "desktop-side-right.png",
+    "width": 240,
+    "height": 440,
     "frames": 1,
     "frameDuration": 100
   }

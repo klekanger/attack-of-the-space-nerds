@@ -125,6 +125,8 @@ export class Game implements IGame {
   gameCount: number;
   // The player is typing a name for the global list. The game over screen waits for it.
   isEnteringName: boolean;
+  // The worlds (counted from 1) whose boss the player has met in this game
+  metBosses: Set<number>;
   sfxBomb: Explosion1;
   sfxPowerUp: PowerUpPickup;
   score: number;
@@ -151,7 +153,7 @@ export class Game implements IGame {
     this.width = canvas.width;
     this.height = canvas.height;
     this.background = new Background(this);
-    this.splashScreen = new SplashScreen(this);
+    this.splashScreen = new SplashScreen();
     this.ui = new Ui(this);
     this.player = new Player(this);
     this.inputHandler = new InputHandler(this);
@@ -175,6 +177,7 @@ export class Game implements IGame {
     this.globalRank = undefined;
     this.gameCount = 0;
     this.isEnteringName = false;
+    this.metBosses = new Set();
     this.sfxBomb = new Explosion1();
     this.sfxPowerUp = new PowerUpPickup();
     this.score = 0;
@@ -648,6 +651,7 @@ export class Game implements IGame {
       this.isNewHighScore = false;
       this.globalRank = undefined;
       this.gameCount++;
+      this.metBosses = new Set();
       this.hasWon = false;
       this.gameMode = GameMode.PLAYING; // Also cancels any timed change of game mode
       this.startLevel(1);

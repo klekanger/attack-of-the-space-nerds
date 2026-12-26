@@ -71,6 +71,39 @@ describe('The pages of the intro screen', () => {
     expect(titlePage.hidden).toBe(false);
   });
 
+  it('moves through the menu with the arrow keys, and starts a game with Space', () => {
+    const { game } = createIntro([]);
+    const press = (key: string) =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    const selected = () => document.querySelector('.menu-item.selected')!.id;
+
+    expect(selected()).toBe('btn-play');
+
+    press('ArrowDown');
+    expect(selected()).toBe('btn-skill');
+
+    const { skill } = game;
+    press('ArrowRight');
+    expect(game.skill).not.toBe(skill);
+    press('ArrowLeft');
+    expect(game.skill).toBe(skill);
+
+    press('ArrowUp');
+    press(' ');
+    expect(game.gameMode).toBe(GameMode.PLAYING);
+    expect(document.querySelector('#intro')!.innerHTML).toBe('');
+  });
+
+  it('changes to the high scores from the menu', async () => {
+    const { titlePage, scoresPage } = createIntro([entry]);
+
+    document.querySelector<HTMLButtonElement>('#btn-scores')!.click();
+    await vi.waitFor(() => {
+      expect(scoresPage.hidden).toBe(false);
+    });
+    expect(titlePage.hidden).toBe(true);
+  });
+
   it('stays on the title page when there are no scores to show', async () => {
     const { intro, scoresPage } = createIntro([]);
 

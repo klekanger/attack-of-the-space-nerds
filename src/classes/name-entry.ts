@@ -9,6 +9,7 @@ import {
   cleanName,
   MAX_NAME_LENGTH,
   reachesList,
+  type ScoreEntry,
   type ScoreSubmission,
 } from '../lib/leaderboard';
 import { GameMode, type IGame } from '../types';
@@ -21,6 +22,9 @@ import { GameMode, type IGame } from '../types';
  * a score together with the ticket of its game, to make it harder to send made-up scores.
  */
 export class NameEntry {
+  // The global list as it was when the game ended, or as it is after the score was saved.
+  // Nothing during a game, and when the list can not be reached.
+  list: ScoreEntry[] | undefined;
   private readonly input: HTMLInputElement;
   private wasGameOver = false;
   // Counts the games that have ended, so that a slow answer about an old game can be told apart
@@ -46,7 +50,8 @@ export class NameEntry {
       void this.send();
     });
 
-    form.querySelector('#btn-name-skip')!.addEventListener('click', () => {
+    // The button is next to the form on the game over screen
+    document.querySelector('#btn-name-skip')!.addEventListener('click', () => {
       this.close();
     });
   }
@@ -64,6 +69,7 @@ export class NameEntry {
       void this.askIfGoodEnough();
     } else if (!isGameOver && this.wasGameOver) {
       this.gameOverCount++;
+      this.list = undefined;
       this.close();
     }
 
@@ -74,28 +80,21 @@ export class NameEntry {
   private async askIfGoodEnough() {
     const { game } = this;
     const { score, skill, level, hasWon } = game;
-    if (score <= 0) return;
-
     const { gameOverCount } = this;
     // Without a ticket the score can not be sent, so there is nothing to ask a name for
     const [top, ticket] = await Promise.all([fetchScores(), this.ticket]);
 
     // The player may have started a new game while the list answered
-    if (
-      !top ||
-      !ticket ||
-      gameOverCount !== this.gameOverCount ||
-      !reachesList(score, top)
-    ) {
-      return;
-    }
+    if (gameOverCount !== this.gameOverCount) return;
+
+    this.list = top;
+
+    if (!top || !ticket || !reachesList(score, top)) return;
 
     this.result = { score: { score, skill, level, hasWon }, ticket };
     game.isEnteringName = true;
     this.input.value = loadPlayerName();
     this.form.hidden = false;
-    this.input.focus();
-    this.input.select();
   }
 
   // Sends the score with the name that is typed, and gives the game the place it got
@@ -111,6 +110,7 @@ export class NameEntry {
 
     // 0 tells the player that the score was not saved
     if (gameOverCount === this.gameOverCount) {
+      if (answer) this.list = answer.top;
       this.game.globalRank = answer?.rank ?? 0;
     }
   }

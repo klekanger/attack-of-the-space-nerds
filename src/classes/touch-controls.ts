@@ -17,6 +17,7 @@ export class TouchControls {
   private readonly bombButton: HTMLButtonElement;
   private readonly bombCount: HTMLElement;
   private shownBombs: number | undefined;
+  private shownTouch = false;
 
   constructor(
     private readonly game: IGame,
@@ -44,6 +45,12 @@ export class TouchControls {
   update() {
     const { game } = this;
     const hidden = !game.usesTouch || !PLAY_MODES.has(game.gameMode);
+
+    // The page makes room for the buttons below the stage (see style.css)
+    if (game.usesTouch !== this.shownTouch) {
+      this.shownTouch = game.usesTouch;
+      document.documentElement.classList.toggle('uses-touch', game.usesTouch);
+    }
 
     if (this.container.hidden !== hidden) this.container.hidden = hidden;
 
