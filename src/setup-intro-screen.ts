@@ -146,7 +146,7 @@ function showScoreRows(list: HTMLElement, scores: ScoreEntry[]) {
  * @returns The function that moves the time forward, to be called on every frame
  */
 function setupPages(): (delta: number) => void {
-  const container: HTMLElement = document.querySelector('#intro #container')!;
+  const container: HTMLElement = document.querySelector('#intro-screen')!;
   const titlePage: HTMLElement = document.querySelector('#title-page')!;
   const scoresPage: HTMLElement = document.querySelector('#scores-page')!;
   const list: HTMLElement = document.querySelector('#scores-list')!;
@@ -155,6 +155,7 @@ function setupPages(): (delta: number) => void {
   // How long the page has been shown
   let time = 0;
   let isLoading = false;
+  let shownScores: ScoreEntry[] | undefined;
 
   const showTitle = () => {
     time = 0;
@@ -173,8 +174,16 @@ function setupPages(): (delta: number) => void {
 
     titlePage.hidden = true;
     scoresPage.hidden = false;
+    shownScores = scores;
     showScoreRows(list, scores);
   };
+
+  // A window that changes size has room for more or fewer rows
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      if (shownScores && !scoresPage.hidden) showScoreRows(list, shownScores);
+    }).observe(scoresPage);
+  }
 
   // The title page stays while the player uses it, and comes back at a click or a key
   const onInput = (event: Event) => {
@@ -224,13 +233,6 @@ export function setupIntroScreen({
   remote,
 }: ISetupIntroScreen): IIntroScreen {
   introPlaceholder.innerHTML = introScreenHtml;
-  const container: HTMLElement = document.querySelector('#container')!;
-
-  if (container) {
-    container.style.width = `${game.canvas.clientWidth}px`;
-    container.style.height = `${game.canvas.clientHeight}px`;
-  }
-
   const startGame = () => {
     introPlaceholder.innerHTML = '';
     game.initGame(true); // Starts a new game from the first level

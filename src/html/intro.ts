@@ -1,6 +1,6 @@
 // The intro screen has two pages that take turns: the title page and the high score list
 export const introScreenHtml = `
-<div id="container" class="flyin">
+<div id="intro-screen" class="flyin">
 
   <button aria-label="Toggle audio" id="speaker-symbol"></button>
 
