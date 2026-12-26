@@ -4,6 +4,7 @@ import { GameOverScreen } from './classes/game-over-screen';
 import { IntroMusic } from './classes/intro-music';
 import { NameEntry } from './classes/name-entry';
 import { PlayAgain } from './classes/play-again';
+import { SidePanels } from './classes/side-panels';
 import { TouchControls } from './classes/touch-controls';
 import { introScreenHtml } from './html/intro';
 import { loadImages } from './lib/assets';
@@ -50,6 +51,11 @@ window.addEventListener('load', () => {
     game,
     document.querySelector('#game-over')!,
     nameEntry
+  );
+  const sidePanels = new SidePanels(
+    game,
+    document.querySelector('#side-left')!,
+    document.querySelector('#side-right')!
   );
   let introScreen: IIntroScreen | undefined;
 
@@ -100,6 +106,7 @@ window.addEventListener('load', () => {
     nameEntry.update();
     playAgain.update(delta);
     gameOverScreen.update(delta);
+    sidePanels.update();
 
     // Show intro screen
     if (gameMode === GameMode.IDLE) {

@@ -207,6 +207,7 @@ export class LevelRunner implements ILevelRunner {
       this.state = 'spawning';
     } else if (level.boss) {
       this.#boss = BOSSES[level.boss](this.game);
+      this.game.metBosses.add(this.current.worldNumber);
       this.game.showBanner({
         title: 'Warning',
         subtitle: `${this.#boss.name} is coming`,

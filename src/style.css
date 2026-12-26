@@ -28,7 +28,7 @@
 }
 
 body {
-  background-color: #191919;
+  background-color: #0b0b1a;
   height: 100%;
   width: 100%;
   overflow: hidden;
@@ -171,7 +171,8 @@ body {
  * The HTML on the stage is pixel art too. --px is one pixel of the artwork, which the stage has
  * 240 of across, and the text is 8 of them high: 30 characters across the stage.
  */
-#stage > * {
+#stage > *,
+.side-panel > * {
   --px: calc(100cqw / 240);
 
   font-family: 'Press Start 2P', monospace;
@@ -182,11 +183,14 @@ body {
   -webkit-font-smoothing: none;
 }
 
-#stage img {
+#stage img,
+.side-panel img,
+.side-panel canvas {
   image-rendering: pixelated;
 }
 
-#stage button {
+#stage button,
+.side-panel button {
   font: inherit;
   text-transform: inherit;
   color: inherit;
@@ -196,7 +200,8 @@ body {
   cursor: pointer;
 }
 
-#stage :focus-visible {
+#stage :focus-visible,
+.side-panel :focus-visible {
   outline: var(--px) solid #ffc93c;
   outline-offset: var(--px);
 }
@@ -482,18 +487,21 @@ body {
 
 /* The two kinds of buttons: what the player most likely wants, and the other choice */
 #stage .btn-primary,
+.side-panel .btn-primary,
 #stage .btn-secondary {
   height: calc(24 * var(--px));
   border: calc(2 * var(--px)) solid;
 }
 
-#stage .btn-primary {
+#stage .btn-primary,
+.side-panel .btn-primary {
   color: #0b0b1a;
   background-color: #ffc93c;
   border-color: #fff08a #f08a2c #f08a2c #fff08a;
 }
 
-#stage .btn-primary:hover {
+#stage .btn-primary:hover,
+.side-panel .btn-primary:hover:enabled {
   background-color: #fff08a;
 }
 
@@ -709,4 +717,238 @@ body {
   .menu-item.selected::before {
     animation: none;
   }
+}
+
+/*
+ * The panels beside the game. They are as large as the stage, and are shown when the window
+ * has room for all three: the game is never made smaller to fit them.
+ */
+.side-panel,
+#scanlines {
+  display: none;
+}
+
+@media (min-aspect-ratio: 9 / 5) and (min-height: 500px) {
+  #container {
+    grid-template-columns: repeat(3, max-content);
+    place-content: center;
+  }
+
+  .side-panel {
+    display: block;
+    position: relative;
+    height: min(100vh - var(--touch-strip), var(--canvas-height));
+    height: min(100dvh - var(--touch-strip), var(--canvas-height));
+    aspect-ratio: 3 / 5;
+    container-type: size;
+    overflow: hidden;
+  }
+
+  /* Dark lines across the game, as on an old screen: one for each pixel of the artwork */
+  :root.scanlines #scanlines {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgb(0 0 0 / 28%) 0 calc(var(--px) / 2),
+      transparent calc(var(--px) / 2) var(--px)
+    );
+  }
+}
+
+/* The pictures are taller than the panels, and show their middle */
+#side-left-background,
+#side-right-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.side-panel h2,
+.side-panel p {
+  margin: 0;
+  font: inherit;
+}
+
+.side-panel ol,
+.side-panel ul,
+.side-panel dl,
+.side-panel dd {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#world-cards {
+  position: absolute;
+  inset: calc(2 * var(--px)) calc(20 * var(--px)) auto calc(12 * var(--px));
+  display: flex;
+  flex-direction: column;
+  row-gap: calc(4 * var(--px));
+}
+
+.world-card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  column-gap: calc(12 * var(--px));
+  height: calc(76 * var(--px));
+  overflow: hidden;
+  background-color: #0b0b1a;
+  border: calc(2 * var(--px)) solid #3a4058;
+}
+
+/* The world that is played */
+.world-card.current {
+  border-color: #ffc93c;
+}
+
+/* The top of the boss, in the middle of its part of the card */
+.world-boss {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: calc(92 * var(--px));
+  height: 100%;
+  overflow: hidden;
+}
+
+.world-boss canvas {
+  display: block;
+  flex: none;
+}
+
+.world-text {
+  display: flex;
+  flex-direction: column;
+  row-gap: calc(5 * var(--px));
+  line-height: calc(11 * var(--px));
+}
+
+.world-number {
+  color: #a3adc2;
+}
+
+#side-boxes {
+  position: absolute;
+  inset: calc(4 * var(--px)) calc(12 * var(--px)) calc(4 * var(--px))
+    calc(20 * var(--px));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.side-box {
+  display: flex;
+  flex-direction: column;
+  row-gap: calc(8 * var(--px));
+  padding: calc(8 * var(--px)) calc(10 * var(--px));
+  background-color: #0b0b1a;
+  border: calc(2 * var(--px)) solid #3a4058;
+}
+
+.side-box h2 {
+  color: #ff6fae;
+}
+
+.side-box p {
+  line-height: calc(12 * var(--px));
+}
+
+#control-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: calc(8 * var(--px));
+}
+
+#control-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#control-list dt {
+  display: flex;
+  column-gap: calc(2 * var(--px));
+}
+
+/* A key of the keyboard */
+kbd {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(22 * var(--px));
+  height: calc(22 * var(--px));
+  font: inherit;
+  color: #0b0b1a;
+  background-color: #d8deea;
+  border: calc(2 * var(--px)) solid;
+  border-color: #fff #6b7590 #6b7590 #fff;
+}
+
+kbd.wide {
+  width: calc(94 * var(--px));
+}
+
+kbd svg {
+  width: calc(8 * var(--px));
+  height: calc(8 * var(--px));
+  fill: #0b0b1a;
+}
+
+.turn-left {
+  rotate: 270deg;
+}
+
+.turn-right {
+  rotate: 90deg;
+}
+
+.turn-down {
+  rotate: 180deg;
+}
+
+#power-up-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: calc(8 * var(--px));
+}
+
+#power-up-list li {
+  display: flex;
+  align-items: center;
+  column-gap: calc(12 * var(--px));
+}
+
+/* The first of the two frames of the picture */
+.power-up-icon {
+  flex: none;
+  width: calc(14 * var(--px));
+  height: calc(14 * var(--px));
+  background-size: 200% 100%;
+  image-rendering: pixelated;
+}
+
+.side-panel .btn-primary:disabled {
+  color: #a3adc2;
+  background-color: #3a4058;
+  border-color: #6b7590 #1b1b3a #1b1b3a #6b7590;
+  cursor: default;
+}
+
+.side-panel #btn-scanlines {
+  align-self: center;
+  padding: calc(2 * var(--px)) calc(4 * var(--px));
+  color: #a3adc2;
+}
+
+.side-panel #btn-scanlines:hover {
+  color: #ffc93c;
 }

@@ -20,6 +20,10 @@
   </head>
   <body>
     <div id="container">
+      <aside id="side-left" class="side-panel" aria-label="The worlds">
+        <img id="side-left-background" alt="" width="240" height="440" />
+        <ol id="world-cards"></ol>
+      </aside>
       <div id="stage">
         <canvas id="canvas1"></canvas>
         <div id="intro"></div>
@@ -86,7 +90,86 @@
             </button>
           </div>
         </div>
+        <div id="scanlines" aria-hidden="true"></div>
       </div>
+      <aside id="side-right" class="side-panel" aria-label="How to play">
+        <img id="side-right-background" alt="" width="240" height="440" />
+        <div id="side-boxes">
+          <section class="side-box">
+            <h2>Controls</h2>
+            <dl id="control-list">
+              <div>
+                <dt>
+                  <kbd aria-label="Left"
+                    ><svg
+                      viewBox="0 0 8 8"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                      class="turn-left"
+                    >
+                      <path
+                        d="M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z"
+                      /></svg></kbd
+                  ><kbd aria-label="Right"
+                    ><svg
+                      viewBox="0 0 8 8"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                      class="turn-right"
+                    >
+                      <path
+                        d="M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z"
+                      /></svg></kbd
+                  ><kbd aria-label="Up"
+                    ><svg
+                      viewBox="0 0 8 8"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                      class="turn-up"
+                    >
+                      <path
+                        d="M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z"
+                      /></svg></kbd
+                  ><kbd aria-label="Down"
+                    ><svg
+                      viewBox="0 0 8 8"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                      class="turn-down"
+                    >
+                      <path d="M3 1h2v1h1v1h1v1H5v3H3V4H1V3h1V2h1z" /></svg
+                  ></kbd>
+                </dt>
+                <dd>Fly</dd>
+              </div>
+              <div>
+                <dt><kbd class="wide">Space</kbd></dt>
+                <dd>Shoot</dd>
+              </div>
+              <div>
+                <dt><kbd>B</kbd></dt>
+                <dd>Bomb</dd>
+              </div>
+              <div>
+                <dt><kbd>P</kbd></dt>
+                <dd>Pause</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="side-box">
+            <h2>Power-ups</h2>
+            <ul id="power-up-list"></ul>
+          </section>
+          <section class="side-box">
+            <h2>Got a phone?</h2>
+            <p>Use it as your game controller.</p>
+            <button id="btn-side-phone" type="button" class="btn-primary">
+              Show QR code
+            </button>
+          </section>
+          <button id="btn-scanlines" type="button">Scanlines on</button>
+        </div>
+      </aside>
     </div>
     <div id="touch-controls" hidden>
       <button id="btn-touch-pause" type="button" aria-label="Pause">
