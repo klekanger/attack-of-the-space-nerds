@@ -2,7 +2,7 @@ import { COMBO_WINDOW, HUD_BAR_HEIGHT, PIXEL_SCALE } from '../constants';
 import type { BackgroundName } from '../levels/types';
 import { drawSprite, recolorSprite, sprites, type Sprite } from '../lib/assets';
 import { upgradeCardRects, UPGRADES } from '../lib/upgrades';
-import { clamp, padScore, snapToPixel } from '../lib/util';
+import { clamp, padScore, snapToPixel, wrapText } from '../lib/util';
 import {
   GameMode,
   type IBanner,
@@ -60,6 +60,8 @@ const WORLD_TINTS: Record<
 const TAPE_STEP_TIME = 75;
 
 // The player has asked the system for less motion: the tape stands still and the word does not blink
+// The most characters on a line of a text box, which leaves a little room beside the box
+const BOX_TEXT_LENGTH = 26;
 // The alarm sounds for this many milliseconds before the boss warning is shown
 const WARNING_LEAD_TIME = 400;
 // The boss warning opens and closes like a shutter, in this many steps over this many milliseconds
@@ -217,6 +219,15 @@ export class Ui implements IUi {
     top: number
   ) {
     const { width } = this.game;
+
+    // A text that is too long for the screen continues on the next line
+    lines = lines.flatMap(([text, color]) =>
+      wrapText(text, BOX_TEXT_LENGTH).map((line): [string, string] => [
+        line,
+        color,
+      ])
+    );
+
     const longest = Math.max(...lines.map(([text]) => text.length));
     const lineHeight = TEXT_SIZE + 6 * PIXEL_SCALE;
     const boxWidth = (longest + 2) * TEXT_SIZE;

@@ -79,3 +79,31 @@ export function snapToPixel(value: number): number {
 export function padScore(score: number): string {
   return String(score).padStart(6, '0');
 }
+
+/**
+ * Divides a text into lines of at most `maxLength` characters. A text with a colon is divided
+ * after it first, and lines that are still too long are divided between words.
+ */
+export function wrapText(text: string, maxLength: number): string[] {
+  if (text.length <= maxLength) return [text];
+
+  const colon = text.indexOf(': ');
+  if (colon !== -1) {
+    return [text.slice(0, colon + 1), text.slice(colon + 2)].flatMap((part) =>
+      wrapText(part, maxLength)
+    );
+  }
+
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1);
+
+    if (last !== undefined && last.length + 1 + word.length <= maxLength) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  }
+
+  return lines;
+}
