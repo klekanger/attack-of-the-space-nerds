@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { zzfx } from 'zzfx';
 import type { WorldDefinition } from '../levels/types';
 import { WORLDS } from '../levels/worlds';
 import { formationSlots } from '../lib/formations';
@@ -7,6 +8,7 @@ import { GameMode } from '../types';
 import { CaptainCool, MegaGeek } from './boss';
 import { BigEars, EnemyBomb, Meteor, ScaryGeek } from './enemy';
 import { type Game } from './game';
+import { BOSSES, BOSS_WARNING_DURATION } from './level-runner';
 import { LaserProjectile, PlayerProjectile } from './projectile';
 
 // Two short levels. The first has two waves and the second has a boss.
@@ -46,7 +48,7 @@ function clearScreen(game: Game) {
 function bringInBoss(game: Game) {
   game.levelRunner.skipWaves();
   clearScreen(game);
-  advance(game, 2600);
+  advance(game, BOSS_WARNING_DURATION + 100);
 
   const boss = game.boss!;
   boss.attack = () => undefined;
@@ -277,7 +279,7 @@ describe('levels', () => {
 
       if (boss) {
         game.levelRunner.skipWaves();
-        advance(game, 2600);
+        advance(game, BOSS_WARNING_DURATION + 100);
         expect(game.boss).toBeDefined();
       }
     }
@@ -295,7 +297,7 @@ describe('bosses', () => {
     expect(game.banner?.subtitle).toBe('Mega Geek is coming');
     expect(game.boss).toBeUndefined();
 
-    advance(game, 2600);
+    advance(game, BOSS_WARNING_DURATION + 100);
     expect(game.boss).toBeInstanceOf(MegaGeek);
   });
 
@@ -313,11 +315,41 @@ describe('bosses', () => {
     expect(game.metBosses.size).toBe(0);
   });
 
+  it('has a taunt for its warning that fits on one line of the box', () => {
+    const game = createTestGame(TEST_WORLDS);
+
+    for (const create of Object.values(BOSSES)) {
+      const { taunt } = create(game);
+
+      expect(taunt).toBeTruthy();
+      // The box has room for 21 characters, and two of them are the quotation marks
+      expect(taunt!.length).toBeLessThanOrEqual(19);
+    }
+  });
+
+  it('sounds an alarm when the warning starts, if the sound is on', () => {
+    const game = createTestGame(TEST_WORLDS);
+    game.startLevel(2);
+    game.levelRunner.skipWaves();
+    game.audioEnabled = false;
+    const played = vi.mocked(zzfx as (...parameters: unknown[]) => unknown);
+    played.mockClear();
+
+    game.update(1);
+    expect(played).not.toHaveBeenCalled();
+
+    game.startLevel(2);
+    game.levelRunner.skipWaves();
+    game.audioEnabled = true;
+    game.update(1);
+    expect(played).toHaveBeenCalledTimes(1);
+  });
+
   it('can not be damaged while it flies in', () => {
     const game = createTestGame(TEST_WORLDS);
     game.startLevel(2);
     game.levelRunner.skipWaves();
-    advance(game, 2600);
+    advance(game, BOSS_WARNING_DURATION + 100);
     const boss = game.boss!;
 
     game.damageEnemy(boss, 5);
@@ -348,7 +380,7 @@ describe('bosses', () => {
     const game = createTestGame(TEST_WORLDS);
     game.startLevel(2);
     game.levelRunner.skipWaves();
-    advance(game, 2600 + 3000 + 2000);
+    advance(game, BOSS_WARNING_DURATION + 100 + 3000 + 2000);
 
     const shots = game.enemyWave.filter((enemy) => enemy.isBomb);
     expect(shots.length).toBeGreaterThanOrEqual(3);

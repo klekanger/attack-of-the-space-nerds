@@ -29,8 +29,10 @@ import {
   Turret,
   type Enemy,
 } from './enemy';
+import { BossAlarm } from './sfx';
 
-const BOSS_WARNING_DURATION = 2500;
+// Milliseconds from the alarm until the boss flies in
+export const BOSS_WARNING_DURATION = 3500;
 // When the screen is empty, the next group of a wave arrives this soon, in milliseconds
 const EARLY_ARRIVAL = 400;
 
@@ -77,6 +79,7 @@ export class LevelRunner implements ILevelRunner {
   #warningTimer: number;
   // The boss of the level, from the warning until it is killed
   #boss: Boss | undefined;
+  readonly #sfxAlarm = new BossAlarm();
 
   constructor(
     private readonly game: IGame,
@@ -216,6 +219,7 @@ export class LevelRunner implements ILevelRunner {
         boss: this.#boss,
       });
       this.#warningTimer = BOSS_WARNING_DURATION;
+      if (this.game.audioEnabled) this.#sfxAlarm.play();
       this.state = 'bossWarning';
     } else {
       this.game.completeLevel();

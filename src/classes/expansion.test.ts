@@ -6,6 +6,7 @@ import { GameMode } from '../types';
 import { MegaGeek, ProfessorParadox, Sysadmin } from './boss';
 import { Bug, EnemyBomb, Glitch, Mine, ScaryGeek, Turret } from './enemy';
 import { type Game } from './game';
+import { BOSS_WARNING_DURATION } from './level-runner';
 
 // Two worlds with one short level each. The first ends with a boss.
 const TWO_WORLDS: WorldDefinition[] = [
@@ -40,7 +41,7 @@ const TWO_WORLDS: WorldDefinition[] = [
 function finishFirstWorld(game: Game) {
   game.levelRunner.skipWaves();
   game.enemyWave = [];
-  advance(game, 2600);
+  advance(game, BOSS_WARNING_DURATION + 100);
 
   const boss = game.boss!;
   boss.attack = () => undefined;
@@ -48,7 +49,7 @@ function finishFirstWorld(game: Game) {
   game.damageEnemy(boss, boss.maxLives);
   advance(game, 400);
   expect(game.gameMode).toBe(GameMode.LEVELTRANSITION);
-  advance(game, 2600);
+  advance(game, BOSS_WARNING_DURATION + 100);
 }
 
 function bombs(game: Game) {
