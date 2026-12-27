@@ -60,6 +60,12 @@ const WORLD_TINTS: Record<
 const TAPE_STEP_TIME = 75;
 
 // The player has asked the system for less motion: the tape stands still and the word does not blink
+// The alarm sounds for this many milliseconds before the boss warning is shown
+const WARNING_LEAD_TIME = 400;
+// The boss warning opens and closes like a shutter, in this many steps over this many milliseconds
+const WARNING_WIPE_TIME = 320;
+const WARNING_WIPE_STEPS = 8;
+
 const reducedMotion =
   typeof matchMedia === 'function'
     ? matchMedia('(prefers-reduced-motion: reduce)')
@@ -95,12 +101,31 @@ export class Ui implements IUi {
     context.font = `${this.fontSize}px '${this.fontFamily}'`;
     context.textAlign = 'left';
 
+    // How much of the boss warning is shown. Nothing of it at first, while the alarm sounds.
+    const opening =
+      banner?.boss && gameMode !== GameMode.GAMEOVER
+        ? warningOpening(banner)
+        : undefined;
+
     if (gameMode === GameMode.UPGRADE) {
       // Fills the screen, bars included
       this.drawUpgrades(context);
-    } else if (banner?.boss && gameMode !== GameMode.GAMEOVER) {
+    } else if (opening && banner?.boss) {
       // Fills the screen below the top bar. The ship can still be flown.
+
+      if (opening < 1) {
+        // The warning opens from the middle of the screen, and the game shows around it
+        const half = snapToPixel((this.game.height / 2) * opening);
+
+        this.drawBottomBar(context);
+        context.save();
+        context.beginPath();
+        context.rect(0, this.game.height / 2 - half, this.game.width, 2 * half);
+        context.clip();
+      }
+
       this.drawBossWarning(context, banner, banner.boss);
+      if (opening < 1) context.restore();
       this.game.player.draw(context);
       this.drawTopBar(context);
     } else {
@@ -111,8 +136,8 @@ export class Ui implements IUi {
       this.drawBottomBar(context);
 
       if (
-        gameMode === GameMode.PLAYING ||
-        gameMode === GameMode.LEVELTRANSITION
+        opening === undefined &&
+        (gameMode === GameMode.PLAYING || gameMode === GameMode.LEVELTRANSITION)
       ) {
         this.drawBanner(context);
       }
@@ -683,4 +708,20 @@ export class Ui implements IUi {
 
     context.restore();
   }
+}
+
+/**
+ * How much of the boss warning is shown, from nothing (0) to all of it (1): nothing while the
+ * alarm starts, then it opens in steps, and it closes the same way before the boss comes.
+ */
+function warningOpening(banner: IBanner): number {
+  const shown = banner.duration - banner.remaining - WARNING_LEAD_TIME;
+
+  if (shown < 0) return 0;
+  if (reducedMotion?.matches) return 1;
+
+  const time = Math.min(shown, banner.remaining);
+  const step = Math.floor(time / (WARNING_WIPE_TIME / WARNING_WIPE_STEPS));
+
+  return Math.min(1, (step + 1) / WARNING_WIPE_STEPS);
 }

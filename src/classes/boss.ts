@@ -244,6 +244,7 @@ export class MegaGeek extends Boss {
   constructor(game: IGame) {
     super(game, {
       name: 'Mega Geek',
+      taunt: 'Well, actually...',
       lives: 60,
       sprite: sprites.megaGeek,
       homeY: 190,
@@ -370,6 +371,7 @@ export class CaptainCool extends Boss {
   constructor(game: IGame) {
     super(game, {
       name: 'Captain Cool',
+      taunt: 'Stay cool, rookie.',
       lives: 120,
       sprite: sprites.captainCool,
       homeY: 190,
@@ -451,6 +453,7 @@ export class Sysadmin extends Boss {
   constructor(game: IGame) {
     super(game, {
       name: 'The Sysadmin',
+      taunt: 'Permission denied.',
       lives: 150,
       sprite: sprites.sysadmin,
       homeY: 180,
@@ -515,6 +518,7 @@ export class ProfessorParadox extends Boss {
   constructor(game: IGame) {
     super(game, {
       name: 'Professor Paradox',
+      taunt: 'I already won.',
       lives: 180,
       sprite: sprites.professorParadox,
       homeY: 190,
