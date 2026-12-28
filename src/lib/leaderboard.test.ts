@@ -30,9 +30,16 @@ afterEach(() => {
 describe('Names on the high score list', () => {
   it('makes a name upper case, without signs that do not belong, and not too long', () => {
     expect(cleanName('  kurt  ')).toBe('KURT');
-    expect(cleanName('<b>ø</b> a  b')).toBe('BB A B');
+    expect(cleanName('<b>é</b> a  b')).toBe('BB A B');
     expect(cleanName('abcdefghijklmnop')).toBe('ABCDEFGHIJ');
     expect(cleanName('💥')).toBe('');
+  });
+
+  it('keeps the Norwegian letters', () => {
+    expect(cleanName('Kåre Sæbø')).toBe('KÅRE SÆBØ');
+    // Å as an A followed by a ring
+    expect(cleanName('Ka\u{30A}re')).toBe('KÅRE');
+    expect(parseSubmission({ ...submission, name: 'KÅRE' })?.name).toBe('KÅRE');
   });
 });
 

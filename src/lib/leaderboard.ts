@@ -83,17 +83,22 @@ export function chooseRows(count: number, room: number, own: number): number[] {
 }
 
 /**
- * Makes a name fit the list: upper case, only letters, digits and a few signs, and not too long.
+ * Makes a name fit the list: upper case, only letters (A to Z and Æ, Ø, Å), digits and a few signs,
+ * and not too long.
  * Returns an empty text when nothing is left.
  */
 export function cleanName(value: string): string {
-  return value
-    .toUpperCase()
-    .replaceAll(/[^\d !\-.A-Z_]/g, '')
-    .replaceAll(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_NAME_LENGTH)
-    .trim();
+  return (
+    value
+      // Å can also be written as an A followed by a ring. This makes it one character.
+      .normalize('NFC')
+      .toUpperCase()
+      .replaceAll(/[^\d !\-.A-Z_ÅÆØ]/g, '')
+      .replaceAll(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_NAME_LENGTH)
+      .trim()
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
